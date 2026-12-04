@@ -49,6 +49,16 @@ PAGE = """<!doctype html>
   #toast { position:fixed; inset-inline:0; bottom:16px; display:flex; justify-content:center; pointer-events:none; z-index:9; }
   #toast div { background:#141c2b; color:#fff; padding:10px 16px; border-radius:10px; font-size:13px; opacity:0; transition:opacity .2s; }
   #toast div.on { opacity:.95; }
+  @media (max-width:640px) {
+    #tbl thead, #series thead { display:none; }
+    #tbl, #tbl tbody, #tbl tr, #tbl td, #series, #series tbody, #series tr, #series td { display:block; width:100%; }
+    #tbl tr, #series tr { border:1px solid var(--line); border-radius:12px; margin-bottom:8px; background:#fff; padding:8px 10px; }
+    #tbl td, #series td { border:none; padding:4px 0; white-space:normal; display:flex; justify-content:space-between; gap:10px; align-items:center; }
+    #tbl td::before, #series td::before { content:attr(data-label); color:var(--muted); font-size:11.5px; }
+    #tbl td:first-child, #series td:first-child { font-weight:700; font-size:14.5px; border-bottom:1px solid var(--line); padding-bottom:6px; margin-bottom:4px; }
+    #tbl td:first-child::before, #series td:first-child::before { content:""; }
+  }
+
   .barfill { height:6px; border-radius:4px; background:#eef2f9; margin-top:4px; overflow:hidden; }
   .barfill i { display:block; height:100%; }
 </style>
@@ -134,10 +144,11 @@ async function loadTable() {
       var pct = Math.min(Math.abs(r.variance_pct), 100);
       var color = r.status === "over" ? "var(--over)" : (r.status === "under" ? "var(--under)" : "var(--mid)");
       return '<tr data-code="' + r.agency_code + '" data-year="' + r.fiscal_year + '">' +
-        "<td>" + esc(r.agency_name) + "</td><td>" + r.fiscal_year + "</td><td>" + money(r.budget_musd) + "</td><td>" + money(r.actual_musd) + "</td>" +
-        "<td>" + (r.variance_musd >= 0 ? "+" : "") + money(r.variance_musd) + "</td>" +
-        '<td>' + r.variance_pct + '%<div class="barfill"><i style="width:' + pct + '%;background:' + color + '"></i></div></td>' +
-        "<td>" + r.significance + "</td><td>" + badge(r.status) + "</td></tr>";
+        '<td data-label="الجهة">' + esc(r.agency_name) + '</td><td data-label="السنة">' + r.fiscal_year + '</td>' +
+        '<td data-label="الموازنة $M">' + money(r.budget_musd) + '</td><td data-label="الفعلي $M">' + money(r.actual_musd) + '</td>' +
+        '<td data-label="الانحراف $M">' + (r.variance_musd >= 0 ? "+" : "") + money(r.variance_musd) + '</td>' +
+        '<td data-label="الانحراف %">' + r.variance_pct + '%<div class="barfill"><i style="width:' + pct + '%;background:' + color + '"></i></div></td>' +
+        '<td data-label="الأهمية">' + r.significance + '</td><td data-label="الحالة">' + badge(r.status) + '</td></tr>';
     }).join("") + "</tbody>";
   document.querySelector("#hint").textContent = "اضغط على أي سطر لعرض سلسلة الجهة عبر السنوات وإضافة ملاحظة. السطور المعروضة: " + d.rows.length + " من " + d.total + ".";
   Array.prototype.forEach.call(document.querySelectorAll("#tbl tbody tr"), function (tr) {
@@ -151,9 +162,9 @@ async function openAgency(code, year) {
   var el = document.querySelector("#detail");
   el.classList.remove("hide");
   el.innerHTML = '<h3>' + esc(d.agency_name) + " — " + esc(code) + "</h3>" +
-    '<div class="scroll"><table><thead><tr><th>السنة</th><th>الموازنة $M</th><th>الفعلي $M</th><th>الانحراف $M</th><th>الانحراف %</th><th>الحالة</th></tr></thead><tbody>' +
+    '<div class="scroll"><table id="series"><thead><tr><th>السنة</th><th>الموازنة $M</th><th>الفعلي $M</th><th>الانحراف $M</th><th>الانحراف %</th><th>الحالة</th></tr></thead><tbody>' +
     d.series.map(function (r) {
-      return "<tr><td>" + r.fiscal_year + "</td><td>" + money(r.budget_musd) + "</td><td>" + money(r.actual_musd) + "</td><td>" + (r.variance_musd >= 0 ? "+" : "") + money(r.variance_musd) + "</td><td>" + r.variance_pct + "%</td><td>" + badge(r.status) + "</td></tr>";
+      return '<tr><td data-label="السنة">' + r.fiscal_year + '</td><td data-label="الموازنة $M">' + money(r.budget_musd) + '</td><td data-label="الفعلي $M">' + money(r.actual_musd) + '</td><td data-label="الانحراف $M">' + (r.variance_musd >= 0 ? "+" : "") + money(r.variance_musd) + '</td><td data-label="الانحراف %">' + r.variance_pct + '%</td><td data-label="الحالة">' + badge(r.status) + '</td></tr>';
     }).join("") + "</tbody></table></div>" +
     '<div style="margin-top:10px"><textarea id="note" placeholder="سبب الانحراف في هذه الجهة..."></textarea>' +
     '<div class="row" style="margin-top:6px"><button id="savenote">حفظ الملاحظة</button></div></div>' +
