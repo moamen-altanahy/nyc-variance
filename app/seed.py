@@ -26,18 +26,19 @@ def read_lines(path=CSV_PATH):
                 "fiscal_year": row["fiscal_year"],
                 "budget_musd": float(row["budget_musd"]),
                 "actual_musd": float(row["actual_musd"]),
+                "units_compared": int(row.get("units_compared") or 0),
             })
     return rows
 
 
 def seed(db, path=CSV_PATH):
+    db.execute("DROP TABLE IF EXISTS budget_lines")
     init_db(db)
     rows = read_lines(path)
-    db.execute("DELETE FROM budget_lines")
     db.executemany(
-        "INSERT INTO budget_lines (agency_code, agency_name, fiscal_year, budget_musd, actual_musd)"
-        " VALUES (?, ?, ?, ?, ?)",
-        [(r["agency_code"], r["agency_name"], r["fiscal_year"], r["budget_musd"], r["actual_musd"]) for r in rows],
+        "INSERT INTO budget_lines (agency_code, agency_name, fiscal_year, budget_musd, actual_musd, units_compared)"
+        " VALUES (?, ?, ?, ?, ?, ?)",
+        [(r["agency_code"], r["agency_name"], r["fiscal_year"], r["budget_musd"], r["actual_musd"], r["units_compared"]) for r in rows],
     )
     return len(rows)
 

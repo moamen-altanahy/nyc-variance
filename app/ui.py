@@ -109,7 +109,7 @@ PAGE = """<!doctype html>
 <div id="toast"><div></div></div>
 <script>
 var state = { year: "", sort: "significance", status: "", q: "", tab: "table", selected: null };
-function money(n) { return (n || 0).toLocaleString("en-US", { maximumFractionDigits: 1 }); }
+function money(n) { return '<span dir="ltr">' + (n || 0).toLocaleString("en-US", { maximumFractionDigits: 1 }) + "</span>"; }
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 function toast(m) { var t = document.querySelector("#toast div"); t.textContent = m; t.classList.add("on"); setTimeout(function () { t.classList.remove("on"); }, 2600); }
 function params() {
@@ -147,8 +147,8 @@ async function loadTable() {
         '<td data-label="الجهة">' + esc(r.agency_name) + '</td><td data-label="السنة">' + r.fiscal_year + '</td>' +
         '<td data-label="الموازنة $M">' + money(r.budget_musd) + '</td><td data-label="الفعلي $M">' + money(r.actual_musd) + '</td>' +
         '<td data-label="الانحراف $M">' + (r.variance_musd >= 0 ? "+" : "") + money(r.variance_musd) + '</td>' +
-        '<td data-label="الانحراف %">' + r.variance_pct + '%<div class="barfill"><i style="width:' + pct + '%;background:' + color + '"></i></div></td>' +
-        '<td data-label="الأهمية">' + r.significance + '</td><td data-label="الحالة">' + badge(r.status) + '</td></tr>';
+        '<td data-label="الانحراف %">' + '<span dir="ltr">' + r.variance_pct + '%</span><div class="barfill"><i style="width:' + pct + '%;background:' + color + '"></i></div></td>' +
+        '<td data-label="الأهمية">' + '<span dir="ltr">' + r.significance + '</span></td><td data-label="الحالة">' + badge(r.status) + '</td></tr>';
     }).join("") + "</tbody>";
   document.querySelector("#hint").textContent = "اضغط على أي سطر لعرض سلسلة الجهة عبر السنوات وإضافة ملاحظة. السطور المعروضة: " + d.rows.length + " من " + d.total + ".";
   Array.prototype.forEach.call(document.querySelectorAll("#tbl tbody tr"), function (tr) {
@@ -162,9 +162,9 @@ async function openAgency(code, year) {
   var el = document.querySelector("#detail");
   el.classList.remove("hide");
   el.innerHTML = '<h3>' + esc(d.agency_name) + " — " + esc(code) + "</h3>" +
-    '<div class="scroll"><table id="series"><thead><tr><th>السنة</th><th>الموازنة $M</th><th>الفعلي $M</th><th>الانحراف $M</th><th>الانحراف %</th><th>الحالة</th></tr></thead><tbody>' +
+    '<div class="scroll"><table id="series"><thead><tr><th>السنة</th><th>الموازنة $M</th><th>الفعلي $M</th><th>الانحراف $M</th><th>الانحراف %</th><th>وحدات مقارنة</th><th>الحالة</th></tr></thead><tbody>' +
     d.series.map(function (r) {
-      return '<tr><td data-label="السنة">' + r.fiscal_year + '</td><td data-label="الموازنة $M">' + money(r.budget_musd) + '</td><td data-label="الفعلي $M">' + money(r.actual_musd) + '</td><td data-label="الانحراف $M">' + (r.variance_musd >= 0 ? "+" : "") + money(r.variance_musd) + '</td><td data-label="الانحراف %">' + r.variance_pct + '%</td><td data-label="الحالة">' + badge(r.status) + '</td></tr>';
+      return '<tr><td data-label="السنة">' + r.fiscal_year + '</td><td data-label="الموازنة $M">' + money(r.budget_musd) + '</td><td data-label="الفعلي $M">' + money(r.actual_musd) + '</td><td data-label="الانحراف $M">' + (r.variance_musd >= 0 ? "+" : "") + money(r.variance_musd) + '</td><td data-label="الانحراف %">' + '<span dir="ltr">' + r.variance_pct + '%</span></td><td data-label="وحدات مقارنة">' + r.units_compared + '</td><td data-label="الحالة">' + badge(r.status) + '</td></tr>';
     }).join("") + "</tbody></table></div>" +
     '<div style="margin-top:10px"><textarea id="note" placeholder="سبب الانحراف في هذه الجهة..."></textarea>' +
     '<div class="row" style="margin-top:6px"><button id="savenote">حفظ الملاحظة</button></div></div>' +

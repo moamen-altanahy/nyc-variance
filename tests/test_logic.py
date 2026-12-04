@@ -59,10 +59,10 @@ def test_note_validation():
 
 def test_real_dataset():
     rows = read_lines()
-    assert len(rows) == 406
-    assert len({r["agency_code"] for r in rows}) == 60
+    assert len(rows) == 321
+    assert len({r["agency_code"] for r in rows}) == 55
     lines = logic.rank_lines(rows)
     s = logic.summary(lines)
-    assert s["lines"] == 406
-    assert s["budget_musd"] > 400000
+    assert s["lines"] == 321
+    assert s["budget_musd"] > 300000
     assert all(l["status"] in ("over", "under", "within") for l in lines)

@@ -30,6 +30,7 @@ def line_metrics(row):
         "variance_pct": pct,
         "utilisation_pct": round(actual / budget * 100, 2) if budget else 0.0,
         "status": status,
+        "units_compared": int(row.get("units_compared") or 0),
     }
 
 

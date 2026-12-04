@@ -1,6 +1,6 @@
 # تحليل الانحراف — Budget vs Actual Variance Analysis
 
-A variance workbench: budget against actual spending for 60 New York City agencies across
+A variance workbench: budget against actual spending for 55 New York City agencies across
 nine fiscal years, ranked so the lines that matter surface first, with a place to record why
 each variance happened.
 
@@ -11,7 +11,7 @@ each variance happened.
 | Area | What you get |
 | --- | --- |
 | Variance table | Every agency-year with budget, actual, variance in dollars, variance in percent, utilisation and a status (over / under / within +-5%). |
-| Ranking | A significance score that combines the rank by amount with the rank by percent, so a 663.8 $M underspend and a 93.9% overspend both surface. Sorting by either ranking alone hides one of them. |
+| Ranking | A significance score that combines the rank by amount with the rank by percent, so a 663.8 $M underspend and a 161.9% overspend both surface. Sorting by either ranking alone hides one of them. |
 | Drill-down | Tap a row to see that agency's whole series year by year. |
 | Analyst notes | Write the reason for a variance against an agency and year; notes are saved in Postgres and listed in their own tab. |
 | Filters | Fiscal year, agency search, status and sort, all applied server-side. |
@@ -29,7 +29,9 @@ significance  = 50 * (rank by |amount|) + 50 * (rank by |percent|)     0 = most 
 ## Data
 
 NYC Open Data, *Mayor's Management Report Spending and Budget* (`2jrp-puwz`): 3,316 published
-rows, reduced to 406 agency-years covering 60 agencies, FY2016-FY2025. Budget for a year and
+rows, reduced to 321 agency-years covering 55 agencies, FY2016-FY2025. An agency-year is
+kept only when the same appropriation units are reported in both the budget report and the
+following year's actual report, so no line compares a partial budget with a full expenditure. Budget for a year and
 the actual for the same year sit in adjacent reports, so the extract pairs them; the exact
 pandas code and the scope caveat are in [`data/SOURCE.md`](data/SOURCE.md).
 
@@ -60,7 +62,7 @@ pytest -q
 
 Checks the variance sign and percentage, the +-5% tolerance boundary, that the significance
 score lifts both the largest amount and the largest percentage above a boring line, the summary
-totals, note validation, and the shape of the real dataset (406 rows, 60 agencies).
+totals, note validation, and the shape of the real dataset (321 rows, 55 agencies).
 
 ## API
 

@@ -64,6 +64,7 @@ SCHEMA = [
         fiscal_year TEXT NOT NULL,
         budget_musd REAL NOT NULL,
         actual_musd REAL NOT NULL,
+        units_compared INTEGER NOT NULL DEFAULT 0,
         PRIMARY KEY (agency_code, fiscal_year)
     )""",
     """CREATE TABLE IF NOT EXISTS notes (
