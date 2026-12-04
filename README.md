@@ -6,6 +6,10 @@ each variance happened.
 
 **Live app:** <https://nyc-variance.vercel.app> · **API docs:** <https://nyc-variance.vercel.app/docs>
 
+**فيديو عربي (دقيقتان):** [docs/demo.mp4](docs/demo.mp4) · **دراسة الحالة (عربي/إنجليزي):** [docs/case-study.pdf](docs/case-study.pdf)
+
+**Two-minute Arabic walkthrough:** [docs/demo.mp4](docs/demo.mp4) · **One-page case study (Arabic + English):** [docs/case-study.pdf](docs/case-study.pdf)
+
 ![Variance table](docs/screenshots/01-variance-mobile.png)
 
 ## What it does
