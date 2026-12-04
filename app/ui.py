@@ -143,14 +143,14 @@ async function loadTable() {
   }).join("");
 
   document.querySelector("#tbl").innerHTML =
-    "<thead><tr><th>الجهة</th><th>السنة</th><th>الموازنة $M</th><th>الفعلي $M</th><th>الانحراف $M</th><th>الانحراف %</th><th>الأهمية</th><th>الحالة</th></tr></thead><tbody>" +
+    "<thead><tr><th>الجهة</th><th>السنة</th><th>الموازنة</th><th>الفعلي</th><th>الانحراف</th><th>الانحراف %</th><th>الأهمية</th><th>الحالة</th></tr></thead><tbody>" +
     d.rows.map(function (r) {
       var pct = Math.min(Math.abs(r.variance_pct), 100);
       var color = r.status === "over" ? "var(--over)" : (r.status === "under" ? "var(--under)" : "var(--mid)");
       return '<tr data-code="' + r.agency_code + '" data-year="' + r.fiscal_year + '">' +
         '<td data-label="الجهة">' + esc(r.agency_name) + '</td><td data-label="السنة">' + r.fiscal_year + '</td>' +
-        '<td data-label="الموازنة $M">' + musd(r.budget_musd) + '</td><td data-label="الفعلي $M">' + musd(r.actual_musd) + '</td>' +
-        '<td data-label="الانحراف $M">' + smusd(r.variance_musd) + '</td>' +
+        '<td data-label="الموازنة">' + musd(r.budget_musd) + '</td><td data-label="الفعلي">' + musd(r.actual_musd) + '</td>' +
+        '<td data-label="الانحراف">' + smusd(r.variance_musd) + '</td>' +
         '<td data-label="الانحراف %">' + spct(r.variance_pct) + '<div class="barfill"><i style="width:' + pct + '%;background:' + color + '"></i></div></td>' +
         '<td data-label="الأهمية">' + '<span dir="ltr">' + r.significance + '</span></td><td data-label="الحالة">' + badge(r.status) + '</td></tr>';
     }).join("") + "</tbody>";
@@ -166,9 +166,9 @@ async function openAgency(code, year) {
   var el = document.querySelector("#detail");
   el.classList.remove("hide");
   el.innerHTML = '<h3>' + esc(d.agency_name) + " — " + esc(code) + "</h3>" +
-    '<div class="scroll"><table id="series"><thead><tr><th>السنة</th><th>الموازنة $M</th><th>الفعلي $M</th><th>الانحراف $M</th><th>الانحراف %</th><th>وحدات مقارنة</th><th>الحالة</th></tr></thead><tbody>' +
+    '<div class="scroll"><table id="series"><thead><tr><th>السنة</th><th>الموازنة</th><th>الفعلي</th><th>الانحراف</th><th>الانحراف %</th><th>وحدات مقارنة</th><th>الحالة</th></tr></thead><tbody>' +
     d.series.map(function (r) {
-      return '<tr><td data-label="السنة">' + r.fiscal_year + '</td><td data-label="الموازنة $M">' + musd(r.budget_musd) + '</td><td data-label="الفعلي $M">' + musd(r.actual_musd) + '</td><td data-label="الانحراف $M">' + smusd(r.variance_musd) + '</td><td data-label="الانحراف %">' + spct(r.variance_pct) + '</td><td data-label="وحدات مقارنة">' + r.units_compared + '</td><td data-label="الحالة">' + badge(r.status) + '</td></tr>';
+      return '<tr><td data-label="السنة">' + r.fiscal_year + '</td><td data-label="الموازنة">' + musd(r.budget_musd) + '</td><td data-label="الفعلي">' + musd(r.actual_musd) + '</td><td data-label="الانحراف">' + smusd(r.variance_musd) + '</td><td data-label="الانحراف %">' + spct(r.variance_pct) + '</td><td data-label="وحدات مقارنة">' + r.units_compared + '</td><td data-label="الحالة">' + badge(r.status) + '</td></tr>';
     }).join("") + "</tbody></table></div>" +
     '<div style="margin-top:10px"><textarea id="note" placeholder="سبب الانحراف في هذه الجهة..."></textarea>' +
     '<div class="row" style="margin-top:6px"><button id="savenote">حفظ الملاحظة</button></div></div>' +
