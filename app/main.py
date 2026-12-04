@@ -1,9 +1,11 @@
 """FastAPI app: budget-versus-actual variance analysis over the NYC MMR series."""
+import csv
+import io
 import uuid
 from datetime import datetime, timezone
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, Response
 from pydantic import BaseModel
 
 from . import logic
@@ -68,6 +70,27 @@ def variance(year: str = "", q: str = "", sort: str = "significance", status: st
     lines.sort(key=keys.get(sort, keys["significance"]))
     return {"year": year or "all", "summary": logic.summary(lines),
             "rows": lines[:max(1, min(limit, 500))], "total": len(lines)}
+
+
+def _csv_response(rows, name, columns=None):
+    cols = columns or []
+    for r in rows:
+        for k in r:
+            if k not in cols and not isinstance(r[k], (dict, list)):
+                cols.append(k)
+    out = io.StringIO()
+    w = csv.writer(out)
+    w.writerow(cols)
+    for r in rows:
+        w.writerow([r.get(c, "") for c in cols])
+    return Response("\ufeff" + out.getvalue(), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": 'attachment; filename="%s"' % name})
+
+
+@app.get("/api/variance.csv")
+def variance_csv(year: str = "", q: str = "", sort: str = "significance", status: str = ""):
+    d = variance(year, q, sort, status, 500)
+    return _csv_response(d["rows"], "variance-%s.csv" % (year or "all"))
 
 
 @app.get("/api/agency/{code}")

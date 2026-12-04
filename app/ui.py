@@ -84,6 +84,7 @@ PAGE = """<!doctype html>
       <option value="within">داخل الحدود</option>
     </select>
     <input type="search" id="q" placeholder="ابحث باسم الجهة">
+    <button class="ghost" type="button" id="dl">تنزيل التقرير (CSV)</button>
   </div>
 
   <div class="tabs">
@@ -106,6 +107,7 @@ PAGE = """<!doctype html>
   البيانات: <span id="src">…</span><br>
   الانحراف = الموازنة المعدّلة − المصروف الفعلي (بالموازنة الموجبة يعني توفير). الحالة "داخل الحدود" عند ±5%.
 </footer>
+<script>document.getElementById("dl").onclick=function(){var p=new URLSearchParams({year:document.getElementById("year").value,sort:document.getElementById("sort").value,status:document.getElementById("status").value,q:document.getElementById("q").value});location.href="/api/variance.csv?"+p.toString();};</script>
 <div id="toast"><div></div></div>
 <script>
 var state = { year: "", sort: "significance", status: "", q: "", tab: "table", selected: null };
