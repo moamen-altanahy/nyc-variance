@@ -6,6 +6,8 @@ each variance happened.
 
 **Live app:** <https://nyc-variance.vercel.app> · **API docs:** <https://nyc-variance.vercel.app/docs>
 
+![Variance table](docs/screenshots/01-variance-mobile.png)
+
 ## What it does
 
 | Area | What you get |
