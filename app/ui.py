@@ -1,0 +1,207 @@
+PAGE = """<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تحليل الانحراف — الموازنة مقابل الفعلي</title>
+<style>
+  :root { --ink:#141c2b; --muted:#5b6b82; --line:#dde4ee; --bg:#f5f7fb; --card:#fff; --brand:#1f4b99; --brand2:#2f6fd0; --over:#b23a2a; --under:#1a7f4b; --mid:#8a6d1f; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic",system-ui,sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:linear-gradient(135deg,var(--brand),var(--brand2)); color:#fff; padding:18px 16px 14px; }
+  header h1 { margin:0; font-size:20px; }
+  header p { margin:6px 0 0; font-size:12.5px; opacity:.92; line-height:1.6; }
+  main { padding:14px; max-width:1100px; margin:0 auto; }
+  .bar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:12px; }
+  select, input, button { font-family:inherit; font-size:14px; }
+  select, input[type=text], input[type=search] { padding:9px 10px; border:1px solid var(--line); border-radius:10px; background:#fff; color:var(--ink); }
+  button { padding:9px 14px; border-radius:10px; border:1px solid var(--brand); background:var(--brand); color:#fff; cursor:pointer; }
+  button.ghost { background:#fff; color:var(--brand); }
+  .grid { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-bottom:12px; }
+  @media (min-width:760px) { .grid { grid-template-columns:repeat(4,1fr); } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px; }
+  .card .k { font-size:11.5px; color:var(--muted); }
+  .card .v { font-size:19px; font-weight:700; margin-top:6px; }
+  .card .s { font-size:11.5px; color:var(--muted); margin-top:4px; }
+  table { width:100%; border-collapse:collapse; background:#fff; border:1px solid var(--line); border-radius:12px; overflow:hidden; font-size:13px; }
+  th, td { padding:9px 10px; text-align:right; border-bottom:1px solid var(--line); white-space:nowrap; }
+  th { background:#eef2f9; font-size:12px; color:var(--muted); font-weight:600; }
+  tbody tr { cursor:pointer; }
+  tbody tr:hover { background:#f7faff; }
+  .scroll { overflow-x:auto; }
+  .tag { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; }
+  .t-over { background:#fdeceb; color:var(--over); }
+  .t-under { background:#e9f7ef; color:var(--under); }
+  .t-within { background:#f7f2e2; color:var(--mid); }
+  .muted { color:var(--muted); font-size:12.5px; line-height:1.7; }
+  .tabs { display:flex; gap:6px; margin-bottom:12px; overflow-x:auto; }
+  .tabs button { background:#fff; color:var(--muted); border:1px solid var(--line); white-space:nowrap; }
+  .tabs button.on { background:var(--brand); color:#fff; border-color:var(--brand); }
+  .hide { display:none; }
+  .panel { background:#fff; border:1px solid var(--line); border-radius:14px; padding:12px; margin-bottom:12px; }
+  .panel h3 { margin:0 0 8px; font-size:15px; }
+  .note { border-bottom:1px dashed var(--line); padding:8px 0; font-size:13px; }
+  .note b { color:var(--brand); }
+  textarea { width:100%; min-height:64px; padding:9px; border:1px solid var(--line); border-radius:10px; font-family:inherit; font-size:14px; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; }
+  .row > * { flex:1; min-width:140px; }
+  footer { padding:18px 14px 28px; text-align:center; color:var(--muted); font-size:11.5px; line-height:1.8; }
+  #toast { position:fixed; inset-inline:0; bottom:16px; display:flex; justify-content:center; pointer-events:none; z-index:9; }
+  #toast div { background:#141c2b; color:#fff; padding:10px 16px; border-radius:10px; font-size:13px; opacity:0; transition:opacity .2s; }
+  #toast div.on { opacity:.95; }
+  .barfill { height:6px; border-radius:4px; background:#eef2f9; margin-top:4px; overflow:hidden; }
+  .barfill i { display:block; height:100%; }
+</style>
+</head>
+<body>
+<header>
+  <h1>تحليل الانحراف: الموازنة مقابل الفعلي</h1>
+  <p>موازنة وحدات الإنفاق في مدينة نيويورك مقابل ما أُنفق فعلاً، مع ترتيب الانحرافات بالمبلغ والنسبة معاً حتى لا يضيع الانحراف الكبير وسط الصغار.</p>
+</header>
+<main>
+  <div class="bar">
+    <select id="year"><option value="">كل السنوات</option></select>
+    <select id="sort">
+      <option value="significance">ترتيب: الأهمية المركّبة</option>
+      <option value="amount">ترتيب: المبلغ</option>
+      <option value="pct">ترتيب: النسبة</option>
+      <option value="name">ترتيب: الاسم</option>
+    </select>
+    <select id="status">
+      <option value="">كل الحالات</option>
+      <option value="over">تجاوز الموازنة</option>
+      <option value="under">أقل من الموازنة</option>
+      <option value="within">داخل الحدود</option>
+    </select>
+    <input type="search" id="q" placeholder="ابحث باسم الجهة">
+  </div>
+
+  <div class="tabs">
+    <button data-tab="table" class="on">جدول الانحرافات</button>
+    <button data-tab="notes">ملاحظات المحلل</button>
+  </div>
+
+  <div id="tab-table">
+    <section class="grid" id="kpis"></section>
+    <div id="detail" class="panel hide"></div>
+    <div class="scroll"><table id="tbl"></table></div>
+    <p class="muted" id="hint"></p>
+  </div>
+
+  <div id="tab-notes" class="hide">
+    <div id="notes"></div>
+  </div>
+</main>
+<footer>
+  البيانات: <span id="src">…</span><br>
+  الانحراف = الموازنة المعدّلة − المصروف الفعلي (بالموازنة الموجبة يعني توفير). الحالة "داخل الحدود" عند ±5%.
+</footer>
+<div id="toast"><div></div></div>
+<script>
+var state = { year: "", sort: "significance", status: "", q: "", tab: "table", selected: null };
+function money(n) { return (n || 0).toLocaleString("en-US", { maximumFractionDigits: 1 }); }
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+function toast(m) { var t = document.querySelector("#toast div"); t.textContent = m; t.classList.add("on"); setTimeout(function () { t.classList.remove("on"); }, 2600); }
+function params() {
+  var p = new URLSearchParams();
+  if (state.year) p.set("year", state.year);
+  if (state.q) p.set("q", state.q);
+  if (state.status) p.set("status", state.status);
+  p.set("sort", state.sort);
+  return p.toString();
+}
+function badge(s) {
+  if (s === "over") return '<span class="tag t-over">تجاوز</span>';
+  if (s === "under") return '<span class="tag t-under">توفير</span>';
+  return '<span class="tag t-within">داخل الحدود</span>';
+}
+
+async function loadTable() {
+  var d = await (await fetch("/api/variance?" + params())).json();
+  var s = d.summary;
+  document.querySelector("#kpis").innerHTML = [
+    ["عدد السطور", s.lines, "جهة × سنة مالية"],
+    ["الموازنة", "$" + money(s.budget_musd) + "M", "المعدّلة"],
+    ["الفعلي", "$" + money(s.actual_musd) + "M", "استهلاك " + s.utilisation_pct + "%"],
+    ["الانحراف", (s.variance_musd >= 0 ? "+" : "") + money(s.variance_musd) + "M", s.variance_pct + "% · تجاوزات: " + s.over_lines]
+  ].map(function (r) {
+    return '<div class="card"><div class="k">' + r[0] + '</div><div class="v">' + r[1] + '</div><div class="s">' + r[2] + '</div></div>';
+  }).join("");
+
+  document.querySelector("#tbl").innerHTML =
+    "<thead><tr><th>الجهة</th><th>السنة</th><th>الموازنة $M</th><th>الفعلي $M</th><th>الانحراف $M</th><th>الانحراف %</th><th>الأهمية</th><th>الحالة</th></tr></thead><tbody>" +
+    d.rows.map(function (r) {
+      var pct = Math.min(Math.abs(r.variance_pct), 100);
+      var color = r.status === "over" ? "var(--over)" : (r.status === "under" ? "var(--under)" : "var(--mid)");
+      return '<tr data-code="' + r.agency_code + '" data-year="' + r.fiscal_year + '">' +
+        "<td>" + esc(r.agency_name) + "</td><td>" + r.fiscal_year + "</td><td>" + money(r.budget_musd) + "</td><td>" + money(r.actual_musd) + "</td>" +
+        "<td>" + (r.variance_musd >= 0 ? "+" : "") + money(r.variance_musd) + "</td>" +
+        '<td>' + r.variance_pct + '%<div class="barfill"><i style="width:' + pct + '%;background:' + color + '"></i></div></td>' +
+        "<td>" + r.significance + "</td><td>" + badge(r.status) + "</td></tr>";
+    }).join("") + "</tbody>";
+  document.querySelector("#hint").textContent = "اضغط على أي سطر لعرض سلسلة الجهة عبر السنوات وإضافة ملاحظة. السطور المعروضة: " + d.rows.length + " من " + d.total + ".";
+  Array.prototype.forEach.call(document.querySelectorAll("#tbl tbody tr"), function (tr) {
+    tr.onclick = function () { openAgency(tr.dataset.code, tr.dataset.year); };
+  });
+}
+
+async function openAgency(code, year) {
+  state.selected = { code: code, year: year };
+  var d = await (await fetch("/api/agency/" + encodeURIComponent(code))).json();
+  var el = document.querySelector("#detail");
+  el.classList.remove("hide");
+  el.innerHTML = '<h3>' + esc(d.agency_name) + " — " + esc(code) + "</h3>" +
+    '<div class="scroll"><table><thead><tr><th>السنة</th><th>الموازنة $M</th><th>الفعلي $M</th><th>الانحراف $M</th><th>الانحراف %</th><th>الحالة</th></tr></thead><tbody>' +
+    d.series.map(function (r) {
+      return "<tr><td>" + r.fiscal_year + "</td><td>" + money(r.budget_musd) + "</td><td>" + money(r.actual_musd) + "</td><td>" + (r.variance_musd >= 0 ? "+" : "") + money(r.variance_musd) + "</td><td>" + r.variance_pct + "%</td><td>" + badge(r.status) + "</td></tr>";
+    }).join("") + "</tbody></table></div>" +
+    '<div style="margin-top:10px"><textarea id="note" placeholder="سبب الانحراف في هذه الجهة..."></textarea>' +
+    '<div class="row" style="margin-top:6px"><button id="savenote">حفظ الملاحظة</button></div></div>' +
+    '<div id="agencynotes" style="margin-top:10px">' + (d.notes.length ? d.notes.map(function (n) {
+      return '<div class="note"><b>' + esc(n.fiscal_year) + "</b> — " + esc(n.body) + "</div>";
+    }).join("") : '<p class="muted">لا ملاحظات على هذه الجهة بعد.</p>') + "</div>";
+  document.querySelector("#savenote").onclick = async function () {
+    var body = document.querySelector("#note").value;
+    var r = await fetch("/api/notes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ agency_code: code, fiscal_year: year, body: body }) });
+    var res = await r.json();
+    if (!r.ok) { toast((res.detail || ["تعذر الحفظ"]).join(" · ")); return; }
+    toast("تم حفظ الملاحظة"); openAgency(code, year);
+  };
+  el.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+async function loadNotes() {
+  var p = new URLSearchParams(); if (state.year) p.set("year", state.year);
+  var d = await (await fetch("/api/notes?" + p.toString())).json();
+  document.querySelector("#notes").innerHTML = d.rows.length
+    ? d.rows.map(function (n) { return '<div class="panel"><b>' + esc(n.agency_name || n.agency_code) + "</b> · " + esc(n.fiscal_year) + '<div class="note">' + esc(n.body) + "</div></div>"; }).join("")
+    : '<div class="panel muted">لا ملاحظات محفوظة بعد. افتح جهة من الجدول وأضف ملاحظة.</div>';
+}
+
+document.querySelectorAll(".tabs button").forEach(function (b) {
+  b.onclick = function () {
+    document.querySelectorAll(".tabs button").forEach(function (x) { x.classList.remove("on"); });
+    b.classList.add("on");
+    state.tab = b.dataset.tab;
+    document.querySelector("#tab-table").classList.toggle("hide", state.tab !== "table");
+    document.querySelector("#tab-notes").classList.toggle("hide", state.tab !== "notes");
+    if (state.tab === "notes") loadNotes();
+  };
+});
+document.querySelector("#year").onchange = function (e) { state.year = e.target.value; loadTable(); };
+document.querySelector("#sort").onchange = function (e) { state.sort = e.target.value; loadTable(); };
+document.querySelector("#status").onchange = function (e) { state.status = e.target.value; loadTable(); };
+document.querySelector("#q").oninput = function (e) { clearTimeout(window._t); window._t = setTimeout(function () { state.q = e.target.value; loadTable(); }, 300); };
+
+fetch("/api/health").then(function (r) { return r.json(); }).then(function (h) {
+  document.querySelector("#src").textContent = "NYC Open Data — Mayor's Management Report Spending and Budget (" + h.lines + " سطر، " + h.agencies + " جهة، " + h.first_year + "–" + h.last_year + ")";
+  return fetch("/api/years").then(function (r) { return r.json(); });
+}).then(function (d) {
+  var sel = document.querySelector("#year");
+  d.years.forEach(function (y) { var o = document.createElement("option"); o.value = y; o.textContent = y; sel.appendChild(o); });
+});
+loadTable();
+</script>
+</body>
+</html>
+"""

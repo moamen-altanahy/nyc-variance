@@ -1,0 +1,113 @@
+"""FastAPI app: budget-versus-actual variance analysis over the NYC MMR series."""
+import uuid
+from datetime import datetime, timezone
+
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import HTMLResponse
+from pydantic import BaseModel
+
+from . import logic
+from .db import Database, init_db
+from .ui import PAGE
+
+app = FastAPI(title="تحليل الانحراف", docs_url="/docs", redoc_url=None)
+_db = None
+
+
+def db():
+    global _db
+    if _db is None:
+        _db = Database()
+        init_db(_db)
+    return _db
+
+
+def load_rows(year=None, q=None):
+    sql = "SELECT * FROM budget_lines"
+    params = []
+    if year:
+        sql += " WHERE fiscal_year = ?"
+        params.append(year)
+    sql += " ORDER BY agency_name"
+    rows = db().query(sql, tuple(params))
+    if q:
+        needle = q.strip().lower()
+        rows = [r for r in rows if needle in r["agency_name"].lower() or needle in r["agency_code"]]
+    return rows
+
+
+@app.get("/", response_class=HTMLResponse)
+def index():
+    return PAGE
+
+
+@app.get("/api/health")
+def health():
+    row = db().query("SELECT COUNT(*) AS n, MIN(fiscal_year) AS first_year, MAX(fiscal_year) AS last_year,"
+                     " COUNT(DISTINCT agency_code) AS agencies FROM budget_lines")[0]
+    return {"status": "ok", "lines": int(row["n"]), "agencies": int(row["agencies"]),
+            "first_year": row["first_year"], "last_year": row["last_year"]}
+
+
+@app.get("/api/years")
+def years():
+    rows = db().query("SELECT DISTINCT fiscal_year FROM budget_lines ORDER BY fiscal_year")
+    return {"years": [r["fiscal_year"] for r in rows]}
+
+
+@app.get("/api/variance")
+def variance(year: str = "", q: str = "", sort: str = "significance", status: str = "", limit: int = 300):
+    rows = load_rows(year or None, q or None)
+    lines = logic.rank_lines(rows)
+    if status:
+        lines = [l for l in lines if l["status"] == status]
+    keys = {"significance": lambda l: l["significance"],
+            "amount": lambda l: -abs(l["variance_musd"]),
+            "pct": lambda l: -abs(l["variance_pct"]),
+            "name": lambda l: l["agency_name"]}
+    lines.sort(key=keys.get(sort, keys["significance"]))
+    return {"year": year or "all", "summary": logic.summary(lines),
+            "rows": lines[:max(1, min(limit, 500))], "total": len(lines)}
+
+
+@app.get("/api/agency/{code}")
+def agency(code: str):
+    rows = db().query("SELECT * FROM budget_lines WHERE agency_code = ? ORDER BY fiscal_year", (code,))
+    if not rows:
+        raise HTTPException(status_code=404, detail="جهة غير موجودة")
+    lines = logic.rank_lines(rows)
+    notes = db().query("SELECT * FROM notes WHERE agency_code = ? ORDER BY created_at DESC", (code,))
+    return {"agency_code": code, "agency_name": rows[0]["agency_name"],
+            "series": logic.agency_series(lines, code), "notes": notes}
+
+
+class NoteIn(BaseModel):
+    agency_code: str
+    fiscal_year: str
+    body: str
+    author: str = ""
+
+
+@app.post("/api/notes")
+def create_note(note: NoteIn):
+    payload = note.model_dump()
+    result = logic.validate_note(payload)
+    if not result["ok"]:
+        raise HTTPException(status_code=400, detail=result["errors"])
+    note_id = uuid.uuid4().hex[:16]
+    db().execute("INSERT INTO notes (id, agency_code, fiscal_year, body, author, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+                 (note_id, payload["agency_code"], payload["fiscal_year"], result["body"],
+                  (payload.get("author") or "").strip()[:40], datetime.now(timezone.utc).isoformat(timespec="seconds")))
+    return {"ok": True, "id": note_id}
+
+
+@app.get("/api/notes")
+def list_notes(year: str = ""):
+    sql = ("SELECT n.*, b.agency_name FROM notes n LEFT JOIN budget_lines b"
+           " ON b.agency_code = n.agency_code AND b.fiscal_year = n.fiscal_year")
+    params = ()
+    if year:
+        sql += " WHERE n.fiscal_year = ?"
+        params = (year,)
+    sql += " ORDER BY n.created_at DESC"
+    return {"rows": db().query(sql, params)}
