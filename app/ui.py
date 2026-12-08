@@ -225,7 +225,7 @@ loadTable();
 
 
 # In-app changelog badge shown in the running product.
-UPGRADE_BADGE = r'''<script id="upgrade-badge">(function(){
+UPGRADE_BADGE = r'''<style id="upgrade-badge-pad">body{padding-bottom:56px}</style><script id="upgrade-badge">(function(){
 if (window.__upgradeBadgeLoaded) return; window.__upgradeBadgeLoaded = true;
 var CFG = {"title": "What changed in this app", "sub": "Upgraded on four axes. Everything below is running in the app you are looking at.", "tests": "6 → 12", "axes": [{"title": "Error handling", "points": ["Every response carries X-Request-ID, and a request that brings its own id gets it back.", "An unexpected failure returns one JSON shape with the request id instead of a stack trace.", "An unknown ?section= is a 400 that lists the sections that exist."]}, {"title": "Permissions and security", "points": ["Security headers on every response: nosniff, frame-deny, referrer-policy, permissions-policy, HSTS.", "Writing a note is limited to 20 an hour per client; the next one answers 429 with Retry-After.", "Notes are validated before they are stored: an empty body is a 400 with the reason."]}, {"title": "Performance with larger data", "points": ["?section= returns one part of the response instead of building all of it.", "Responses over 600 bytes are gzipped.", "The variance list stays capped and reports its total, so the page never pulls every line."]}, {"title": "Reliable tests", "points": ["The suite grew from 6 to 12: the health contract, the headers, the request id echo, the section 400, the note validation and the 429."]}], "meta": "Checked on the live URL after the deploy."};
 var host = document.createElement('div');
