@@ -9,10 +9,16 @@ from fastapi.responses import HTMLResponse, Response
 from pydantic import BaseModel
 
 from . import logic
+from . import hardening
 from .db import Database, init_db
 from .ui import PAGE
+from fastapi.middleware.gzip import GZipMiddleware
 
 app = FastAPI(title="تحليل الانحراف", docs_url="/docs", redoc_url=None)
+
+_WRITE_LIMITER = hardening.WindowLimiter(limit=20, window_seconds=3600)
+hardening.install(app, write_limiter=_WRITE_LIMITER, write_paths=("/api/notes",))
+app.add_middleware(GZipMiddleware, minimum_size=600)
 _db = None
 
 
@@ -58,7 +64,7 @@ def years():
 
 
 @app.get("/api/variance")
-def variance(year: str = "", q: str = "", sort: str = "significance", status: str = "", limit: int = 300):
+def variance(year: str = "", q: str = "", sort: str = "significance", status: str = "", limit: int = 300, section: str = ""):
     rows = load_rows(year or None, q or None)
     lines = logic.rank_lines(rows)
     if status:
@@ -68,8 +74,12 @@ def variance(year: str = "", q: str = "", sort: str = "significance", status: st
             "pct": lambda l: -abs(l["variance_pct"]),
             "name": lambda l: l["agency_name"]}
     lines.sort(key=keys.get(sort, keys["significance"]))
-    return {"year": year or "all", "summary": logic.summary(lines),
-            "rows": lines[:max(1, min(limit, 500))], "total": len(lines)}
+    payload = {"year": year or "all", "summary": logic.summary(lines),
+               "rows": lines[:max(1, min(limit, 500))], "total": len(lines)}
+    try:
+        return hardening.pick_section(payload, section)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
 
 
 def _csv_response(rows, name, columns=None):
