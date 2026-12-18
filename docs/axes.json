@@ -1,8 +1,8 @@
 {
   "security": {
-    "status": "pending",
-    "reason": "write rate limit, headers and request ids are live; the note write is not wired to the audit log yet",
-    "value": "rate limit on the note route, headers, request ids"
+    "status": "verified",
+    "value": "writes need an admin token, every write leaves an audit row with actor, action, record, request id and IP, and the audit log is readable only with the token",
+    "evidence": "https://github.com/moamen-altanahy/nyc-variance/actions/runs/50332265069"
   },
   "monitoring": {
     "status": "verified",
