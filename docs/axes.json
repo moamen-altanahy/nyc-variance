@@ -1,0 +1,22 @@
+{
+  "security": {
+    "status": "pending",
+    "reason": "write rate limit, headers and request ids are live; the note write is not wired to the audit log yet",
+    "value": "rate limit on the note route, headers, request ids"
+  },
+  "monitoring": {
+    "status": "verified",
+    "value": "health with a database check, JSON logs with request ids, restore drill in CI",
+    "evidence": "https://github.com/moamen-altanahy/nyc-variance/actions"
+  },
+  "docs": {
+    "status": "verified",
+    "value": "architecture, decisions, runbook, case study, the standard",
+    "evidence": "https://github.com/moamen-altanahy/nyc-variance/tree/main/docs"
+  },
+  "seed_data": {
+    "status": "verified",
+    "value": "321 budget lines over nine fiscal years, plus empty and invalid-input cases covered by tests",
+    "evidence": "https://github.com/moamen-altanahy/nyc-variance/blob/main/app/seed.py"
+  }
+}
