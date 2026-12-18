@@ -4,6 +4,8 @@ from fastapi.testclient import TestClient
 from app.main import app
 
 client = TestClient(app)
+# writes need the admin token, exactly as in production
+AUTH = {"Authorization": "Bearer test-admin-token"}
 
 
 def test_health_answers_with_headers():
@@ -34,10 +36,10 @@ def test_unknown_section_is_a_400():
 
 
 def test_note_validation_rejects_an_empty_body():
-    r = client.post("/api/notes", json={"agency_code": "040", "fiscal_year": "2024", "body": ""})
+    r = client.post("/api/notes", json={"agency_code": "040", "fiscal_year": "2024", "body": ""}, headers=AUTH)
     assert r.status_code == 400
 
 
 def test_write_budget_answers_429():
-    codes = [client.post("/api/notes", json={"agency_code": "040", "fiscal_year": "2024", "body": "n%d" % i}).status_code for i in range(21)]
+    codes = [client.post("/api/notes", json={"agency_code": "040", "fiscal_year": "2024", "body": "n%d" % i}, headers=AUTH).status_code for i in range(21)]
     assert codes[-1] == 429
