@@ -1,10 +1,10 @@
 {
   "generated": true,
-  "generatedAt": "2026-12-18T15:58:17.799006+00:00",
-  "commit": "a105c1d7e31592d9e04c5c5fd93ad40cfc15daf8",
+  "generatedAt": "2026-12-18T15:59:59.226663+00:00",
+  "commit": "7e45e43655f303651848f9299cdf6549fc22f66a",
   "branch": "main",
-  "runId": "50332265069",
-  "runUrl": "https://github.com/moamen-altanahy/nyc-variance/actions/runs/50332265069",
+  "runId": "50332673009",
+  "runUrl": "https://github.com/moamen-altanahy/nyc-variance/actions/runs/50332673009",
   "tests": {
     "unit": 19,
     "integration": 0,
@@ -15,7 +15,7 @@
   },
   "drill": {
     "ok": true,
-    "dumpBytes": 23900,
+    "dumpBytes": 23896,
     "tablesCompared": 4,
     "tablesMatched": 4
   },
@@ -26,7 +26,7 @@
     "lines": 73.4
   },
   "load": {
-    "p95Ms": 87.6,
+    "p95Ms": 118.5,
     "requests": 300,
     "errors": 0
   },
