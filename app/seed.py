@@ -43,6 +43,23 @@ def seed(db, path=CSV_PATH):
     return len(rows)
 
 
+def table_counts(db):
+    """Every table the seed touched, with its row count, so the seed can be checked not assumed."""
+    if db.pg:
+        rows = db.query("SELECT table_name AS name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY 1")
+    else:
+        rows = db.query("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY 1")
+    out = {}
+    for row in rows:
+        name = row["name"] if not isinstance(row, tuple) else row[0]
+        try:
+            n = db.query('SELECT COUNT(*) AS n FROM "' + name + '"')[0]["n"]
+        except Exception:  # noqa: BLE001
+            n = None
+        out[name] = n
+    return out
+
+
 if __name__ == "__main__":
     path = sys.argv[1] if len(sys.argv) > 1 else CSV_PATH
     database = Database()
