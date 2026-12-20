@@ -98,3 +98,9 @@ def test_seed_on_boot_fills_an_empty_database(monkeypatch, tmp_path):
     assert body["database_engine"] == "sqlite"
     monkeypatch.delenv("SEED_ON_BOOT", raising=False)
     importlib.reload(main_module)
+
+
+def test_health_reports_the_commit_this_build_runs(client, monkeypatch):
+    monkeypatch.setenv("VERCEL_GIT_COMMIT_SHA", "0123456789abcdef0123456789abcdef01234567")
+    body = client.get("/api/health").json()
+    assert body.get("commit") == "0123456789abcdef0123456789abcdef01234567", body

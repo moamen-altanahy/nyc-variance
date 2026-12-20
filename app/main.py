@@ -80,7 +80,8 @@ def health():
     engine, host = _engine()
     return {"status": "ok", "lines": int(row["n"]), "agencies": int(row["agencies"]),
             "first_year": row["first_year"], "last_year": row["last_year"],
-            "database_engine": engine, "database_host": host}
+            "database_engine": engine, "database_host": host,
+            "commit": __import__("os").environ.get("VERCEL_GIT_COMMIT_SHA") or __import__("os").environ.get("GIT_COMMIT") or None}
 
 
 def _engine():
