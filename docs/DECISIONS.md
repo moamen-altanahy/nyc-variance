@@ -1,40 +1,74 @@
-# Technical decisions — NYC budget vs actual variance
+# Technical decisions — NYC Variance
 
-## D-001 — The status numbers are a file written by CI
+Format: what was chosen, what was rejected, why, and what it costs. The file that carries each decision
+is named so the reader can check it.
 
-**Chosen:** `scripts/status_report.py` reads the pytest junit file, `coverage.json` and the load
-result and writes `status.json`; CI commits it back to `main` with `[skip ci]`.
-**Rejected:** numbers typed into the page.
-**Why:** a number a person can type drifts from the truth.
-**Cost:** the workflow needs write permission to push the file back.
+## D-001 — Rank by two ranks, not by one number
 
-## D-002 — Health asks the database
+**Chosen.** `significance = 50 × (rank by |amount|) + 50 × (rank by |percent|)`, computed in
+`app/logic.py`, with 0 the most significant.
+**Rejected.** Sorting by amount, or by percent, or a hand-picked weighted score.
+**Why.** Either single sort hides the other kind of problem: the largest underspend (663.8 M$) and the
+worst overspend (161.9%) both matter, and a manager who sees only one list trusts the wrong one. Ranks
+are scale-free, so a $2 M agency and a $2 B agency can be compared.
+**Cost.** The score is not a dollar figure and cannot be summed; it is an ordering, and the table shows
+the raw variance next to it so the reader can disagree.
 
-**Chosen:** `/api/health` runs a real query and reports it in `checks`.
-**Rejected:** a static `{"ok": true}`.
-**Why:** a process that is up while the database is down is not healthy.
+## D-002 — An agency-year is kept only when the appropriation units match
 
-## D-003 — Error tracking is internal
+**Chosen.** A row survives the extract only when the same appropriation units are reported in the budget
+report and in the following year's actual report; 3,316 published rows become 321 agency-years over 55
+agencies, FY2016–FY2025.
+**Rejected.** Pairing every budget row with whatever actual row shares its agency and year.
+**Why.** A partial budget compared with a full expenditure produces a variance that looks like a finding
+and is an artefact of the report structure.
+**Cost.** Coverage is narrower than the published data, and the excluded agencies are simply absent
+rather than shown as zero.
 
-**Chosen:** the browser posts uncaught errors to `/api/errors`; the row keeps message, stack, url,
-user agent and request id; the status page shows the 24-hour count.
-**Rejected:** a third-party error service.
-**Why:** the same information at this scale, no account, no data leaving the deployment.
+## D-003 — Variance is derived at read time
 
-## D-004 — The audit log is a table
+**Chosen.** Variance, percent, utilisation and status are computed from `budget_lines` per request.
+**Rejected.** Storing computed columns.
+**Why.** One source of truth; a stored derived column drifts the first time the definition changes, and
+the definition here (a ±5% band) is a decision, not a fact.
+**Cost.** Every read pays for the arithmetic; the measured p95 is on the status page (89.7 ms in the CI
+load test).
 
-**Chosen:** every write (a variance note) writes a row in `audit_log`.
-**Rejected:** a line in stdout.
-**Why:** a row can be filtered and kept; a log line is gone when the instance recycles.
+## D-004 — Notes are rows with an audit trail
 
-## D-005 — Rate limits come from the environment
+**Chosen.** `POST /api/notes` writes a note against an agency and year, plus an `audit_log` row with the
+actor and the request id; `GET /api/notes` lists them.
+**Rejected.** A single editable text field per agency-year.
+**Why.** "Why did this line move" is the most valuable text in a variance review, and it has to keep its
+author and its time.
+**Cost.** The notes list grows, and there is no edit yet: a correction is a second note.
 
-**Chosen:** the write limit and its window are environment variables.
-**Rejected:** constants in the code.
-**Why:** CI must raise the limit to run the suite, and the write route keeps its own tighter budget.
+## D-005 — One SQL dialect for Postgres and SQLite
+
+**Chosen.** `app/db.py` runs the same `?`-placeholder statements on Postgres (Neon) and SQLite (tests).
+**Rejected.** A Postgres-only test setup.
+**Why.** The maths is what needs testing, and `pytest -q` should run with nothing installed.
+**Cost.** No engine-specific SQL, and each query is checked on both.
+
+## D-006 — The write budget is in-process
+
+**Chosen.** A rolling window per client address in `app/hardening.py`, limit from `RATE_LIMIT`.
+**Rejected.** Redis counters.
+**Why.** It exists to stop a script filling the database, not to be a quota.
+**Cost.** Per instance on a serverless host, written down rather than hidden.
+
+## D-007 — The status numbers are a file CI writes
+
+**Chosen.** `scripts/status_report.py` reads coverage, pytest, load and drill output and writes
+`status.json`; `/status` renders it and CI commits it back.
+**Rejected.** Typed numbers.
+**Why.** The page must describe the run that produced the deployment, with the run link.
+**Cost.** CI needs write permission, and the status commit itself deploys.
 
 ## Limits of the free tier
 
-- The limiter is per warm instance, not global.
-- No managed Postgres backups: the restore drill plus a scheduled `pg_dump` is the story.
-- Cold starts add about a second after idle.
+- No staging deployment with its own database.
+- In-process write budget, per instance.
+- Cold starts on the free plan.
+- Free Neon Postgres has no managed backup: the restore drill in CI plus a `pg_dump` is the story, in
+  `docs/RUNBOOK.md`.
