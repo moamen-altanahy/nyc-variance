@@ -43,3 +43,37 @@ def test_note_validation_rejects_an_empty_body():
 def test_write_budget_answers_429():
     codes = [client.post("/api/notes", json={"agency_code": "040", "fiscal_year": "2024", "body": "n%d" % i}, headers=AUTH).status_code for i in range(21)]
     assert codes[-1] == 429
+
+
+def test_status_says_whether_the_numbers_are_live_or_baked():
+    body = client.get("/api/status").json()
+    assert body.get("numbersSource") in ("live", "baked"), body.get("numbersSource")
+
+
+
+def test_status_accepts_either_shape_of_the_numbers_file():
+    import json as _json
+    import urllib.request as _u
+
+    from app import portfolio_kit as kit
+
+    class _R:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def read(self):
+            return _json.dumps({"ci": {"generated": True, "commit": "abc1234", "tests": {"total": 5}}}).encode()
+
+    kit._NUMBERS_CACHE.update({"at": 0.0, "data": None, "source": "baked"})
+    original = _u.urlopen
+    _u.urlopen = lambda *a, **k: _R()
+    try:
+        body = client.get("/api/status").json()
+    finally:
+        _u.urlopen = original
+        kit._NUMBERS_CACHE.update({"at": 0.0, "data": None, "source": "baked"})
+    assert body["numbersSource"] == "live", body.get("numbersSource")
+    assert body["ci"]["commit"] == "abc1234", body.get("ci")
