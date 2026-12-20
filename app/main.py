@@ -30,9 +30,28 @@ _db = None
 def db():
     global _db
     if _db is None:
-        _db = Database()
-        init_db(_db)
+        handle = Database()
+        init_db(handle)
+        _seed_if_empty(handle)
+        _db = handle
     return _db
+
+
+def _seed_if_empty(handle):
+    """A fresh database is an empty app. Seed it once, at first use, when the flag says so."""
+    import os as _os
+
+    if _os.environ.get("SEED_ON_BOOT", "").lower() not in ("1", "true", "yes"):
+        return
+    try:
+        row = handle.query("SELECT COUNT(*) AS n FROM budget_lines")[0]
+    except Exception:
+        return
+    if int(row["n"] or 0) > 0:
+        return
+    from . import seed as _seed
+
+    _seed.seed(handle)
 
 
 def load_rows(year=None, q=None):

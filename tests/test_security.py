@@ -81,3 +81,20 @@ def test_a_deployed_instance_refuses_to_fall_back_to_sqlite(monkeypatch):
         assert "DATABASE_URL is required" in str(exc)
     else:
         raise AssertionError("a deployed instance without DATABASE_URL must not fall back to SQLite")
+
+
+def test_seed_on_boot_fills_an_empty_database(monkeypatch, tmp_path):
+    import os as _os
+
+    monkeypatch.setenv("SQLITE_PATH", str(tmp_path / "boot.db"))
+    monkeypatch.setenv("SEED_ON_BOOT", "true")
+    import importlib
+
+    import app.main as main_module
+
+    importlib.reload(main_module)
+    body = main_module.health()
+    assert body["lines"] > 0, body
+    assert body["database_engine"] == "sqlite"
+    monkeypatch.delenv("SEED_ON_BOOT", raising=False)
+    importlib.reload(main_module)
