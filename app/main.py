@@ -58,8 +58,24 @@ def index():
 def health():
     row = db().query("SELECT COUNT(*) AS n, MIN(fiscal_year) AS first_year, MAX(fiscal_year) AS last_year,"
                      " COUNT(DISTINCT agency_code) AS agencies FROM budget_lines")[0]
+    engine, host = _engine()
     return {"status": "ok", "lines": int(row["n"]), "agencies": int(row["agencies"]),
-            "first_year": row["first_year"], "last_year": row["last_year"]}
+            "first_year": row["first_year"], "last_year": row["last_year"],
+            "database_engine": engine, "database_host": host}
+
+
+def _engine():
+    """Name the engine and host the report reads, so a SQLite fallback cannot pass as Postgres."""
+    import os as _os
+    from urllib.parse import urlparse
+
+    handle = db()
+    if getattr(handle, "pg", False):
+        try:
+            return "postgres", (urlparse(handle.url).hostname or "")
+        except Exception:
+            return "postgres", ""
+    return "sqlite", _os.path.basename(getattr(handle, "sqlite_path", "") or "")
 
 
 @app.get("/api/years")
