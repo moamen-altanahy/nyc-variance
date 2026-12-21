@@ -5,7 +5,7 @@ import uuid
 from datetime import datetime, timezone
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import HTMLResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 from pydantic import BaseModel
 
 from . import logic
@@ -75,8 +75,12 @@ def index():
 
 @app.get("/api/health")
 def health():
-    row = db().query("SELECT COUNT(*) AS n, MIN(fiscal_year) AS first_year, MAX(fiscal_year) AS last_year,"
-                     " COUNT(DISTINCT agency_code) AS agencies FROM budget_lines")[0]
+    try:
+        row = db().query("SELECT COUNT(*) AS n, MIN(fiscal_year) AS first_year, MAX(fiscal_year) AS last_year,"
+                         " COUNT(DISTINCT agency_code) AS agencies FROM budget_lines")[0]
+    except Exception as exc:  # noqa: BLE001
+        return JSONResponse({"status": "degraded", "database_engine": None,
+                             "error": str(exc)[:200]}, status_code=503)
     engine, host = _engine()
     return {"status": "ok", "lines": int(row["n"]), "agencies": int(row["agencies"]),
             "first_year": row["first_year"], "last_year": row["last_year"],
