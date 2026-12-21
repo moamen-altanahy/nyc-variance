@@ -95,7 +95,8 @@ def test_seed_on_boot_fills_an_empty_database(monkeypatch, tmp_path):
     importlib.reload(main_module)
     body = main_module.health()
     assert body["lines"] > 0, body
-    assert body["database_engine"] == "sqlite"
+    # the suite runs on SQLite locally and on Postgres in CI, so name the engine only as one of the two
+    assert body["database_engine"] in ("postgres", "sqlite"), body
     monkeypatch.delenv("SEED_ON_BOOT", raising=False)
     importlib.reload(main_module)
 
