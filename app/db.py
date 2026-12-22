@@ -94,6 +94,9 @@ SCHEMA = [
         PRIMARY KEY (agency_code, fiscal_year)
     )""",
     """CREATE INDEX IF NOT EXISTS budget_lines_year_idx ON budget_lines (fiscal_year)""",
+    # one fiscal year, in agency-name order: without this the database filters on one index and
+    # sorts the result, or reads the whole table. scripts/explain.py measures the difference.
+    """CREATE INDEX IF NOT EXISTS budget_lines_year_agency_idx ON budget_lines (fiscal_year, agency_name)""",
     """CREATE TABLE IF NOT EXISTS notes (
         id TEXT PRIMARY KEY,
         agency_code TEXT NOT NULL,

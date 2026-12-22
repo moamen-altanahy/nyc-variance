@@ -12,6 +12,7 @@ from . import logic
 from . import hardening
 from . import demo
 from . import portfolio_kit
+from . import perf
 from .db import Database, init_db
 from .ui import PAGE
 from fastapi.middleware.gzip import GZipMiddleware
@@ -21,9 +22,11 @@ app = FastAPI(title="تحليل الانحراف", docs_url="/docs", redoc_url=N
 _WRITE_LIMITER = hardening.WindowLimiter(limit=20, window_seconds=3600)
 hardening.install(app, write_limiter=_WRITE_LIMITER, write_paths=("/api/notes",))
 # JSON logs, the /status page, the error sink and the audit log
-portfolio_kit.init(app, query=lambda sql, params=(): db().query(sql, params), execute=lambda sql, params=(): db().execute(sql, params), app_name='nyc-variance', name_ar='تحليل الانحراف', status_path='/api/status')
+portfolio_kit.init(app, query=lambda sql, params=(): db().query(sql, params), execute=lambda sql, params=(): db().execute(sql, params), app_name='nyc-variance', name_ar='تحليل الانحراف', status_path='/api/status', perf=perf.report)
 demo.install(app, query=lambda sql, params=(): db().query(sql, params), audit=lambda q, **kw: portfolio_kit.audit(lambda sql, p=(): db().execute(sql, p), **kw), app_name='nyc-variance', transaction=lambda: db().transaction())
 app.add_middleware(GZipMiddleware, minimum_size=600)
+# times every /api request in this process, so /api/status can publish a p95 the app measured
+app.add_middleware(perf.TimingMiddleware)
 _db = None
 
 

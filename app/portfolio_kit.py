@@ -141,9 +141,19 @@ fetch('__STATUS_URL__').then(function(r){return r.json();}).then(function(payloa
   box.appendChild(section(4,'Security: permissions, rate limits, vulnerability protection, audit log', sec.value || 'rate limits, security headers, request ids',
       sec.reason || 'per-route limits, headers on every response, and an audit row for each write',
       sec.evidence?{href:sec.evidence,text:'the code that enforces it'}:{text:'pending'}, sec.status==='verified'));
-  box.appendChild(section(5,'Performance: indexes, cache, measured response time, load test', (l.p95Ms!=null? 'p95 '+l.p95Ms+' ms':'not measured yet'),
-      l.p95Ms!=null ? (l.requests||0)+' requests at concurrency '+(l.concurrency||0)+', '+(l.errors||0)+' errors' : 'the load test has not run yet',
-      run, l.p95Ms!=null));
+  var perf = s.perf || {}, srv = perf.server || {}, idx = perf.indexes || {}, bench = perf.benchmark || {};
+  var perfBits = [];
+  if(srv.p95Ms!=null) perfBits.push('p95 '+srv.p95Ms+' ms over '+srv.requests+' requests the server timed itself');
+  else if(l.p95Ms!=null) perfBits.push('p95 '+l.p95Ms+' ms from the CI load test');
+  if(idx.count!=null) perfBits.push(idx.count+' indexes on the database');
+  if(bench.speedup!=null) perfBits.push('the index is worth '+bench.speedup+'x on '+bench.label);
+  var perfWhy = [];
+  if(l.p95Ms!=null) perfWhy.push((l.requests||0)+' requests at concurrency '+(l.concurrency||0)+', '+(l.errors||0)+' errors');
+  if(bench.withIndexMs!=null) perfWhy.push('EXPLAIN on '+bench.rows+' rows: '+bench.withIndexMs+' ms with the index, '+bench.withoutIndexMs+' ms without');
+  if(!perfWhy.length) perfWhy.push('the load test has not run yet');
+  box.appendChild(section(5,'Performance: indexes, cache, measured response time, load test',
+      perfBits.length? perfBits.join(' \u00b7 ') : 'not measured yet',
+      perfWhy.join(' \u00b7 '), run, srv.p95Ms!=null || l.p95Ms!=null));
   var mon = ax.monitoring || {};
   var dr = ci.drill || null;
   var monValue = dr ? ('a restore drill restored '+dr.tablesMatched+' of '+dr.tablesCompared+' tables with identical row counts')
@@ -185,6 +195,25 @@ fetch('__STATUS_URL__').then(function(r){return r.json();}).then(function(payloa
 </body>
 </html>
 """
+
+
+def _index_report(query) -> dict:
+    """The indexes that exist on this app's own tables: counted from the database, never typed."""
+    if query is None:
+        return {"count": None, "names": []}
+    try:
+        rows = query(
+            "SELECT indexname FROM pg_indexes WHERE schemaname = 'public' ORDER BY indexname"
+        )
+        names = [r.get("indexname") for r in rows if r.get("indexname")]
+        return {"count": len(names), "names": names}
+    except Exception:  # noqa: BLE001 - SQLite in tests has no pg_indexes, and that is not an error
+        try:
+            rows = query("SELECT name FROM sqlite_master WHERE type = 'index' ORDER BY name")
+            names = [r.get("name") for r in rows if r.get("name")]
+            return {"count": len(names), "names": names, "engine": "sqlite"}
+        except Exception:  # noqa: BLE001
+            return {"count": None, "names": []}
 
 
 def status_page(app_name: str, name_ar: str, status_url: str = "/api/status") -> str:
@@ -241,6 +270,7 @@ def init(
     status_path: str = "/api/status",
     execute=None,
     guard_writes: bool = True,
+    perf=None,
 ) -> None:
     """Wire the kit into a FastAPI app.
 
@@ -402,6 +432,11 @@ def init(
         return {"app": app_name, "build": {"commit": build_commit}, "ci": ci, "numbersSource": numbers_source,
                 "live": live, "errors24h": errors,
                 "axes": _read_json("docs/axes.json", {}),
+                # measured here, in this process, so the p95 does not depend on a client outside the
+                # deployment; and the indexes the database actually has, counted rather than claimed
+                "perf": {"server": (perf() if perf is not None else None),
+                         "indexes": _index_report(query),
+                         "benchmark": _read_json("docs/benchmark.json", {}) or (ci or {}).get("indexBenchmark") or {}},
                 "whatsNew": _read_json(whats_new_file, {}).get("items", [])[:12]}
 
     @router.post("/api/errors")

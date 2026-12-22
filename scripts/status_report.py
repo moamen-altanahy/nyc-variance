@@ -59,6 +59,7 @@ def main() -> None:
     parser.add_argument("--e2e", default="e2e.log")
     parser.add_argument("--integration", default="integration.log")
     parser.add_argument("--drill", default="drill.json")
+    parser.add_argument("--bench", default="", help="docs/benchmark.json from scripts/explain.py")
     parser.add_argument("--whats-new", default="docs/whats-new.json")
     parser.add_argument("--out", default="status.json")
     args = parser.parse_args()
@@ -84,6 +85,7 @@ def main() -> None:
             e2e_passed, e2e_failed = int(match.group(1)), int(match.group(2))
 
     drill = read_json(args.drill)
+    bench = read_json(args.bench) if args.bench else {}
     load = read_json(args.load)
     whats_new = read_json(args.whats_new).get("items", [])
 
@@ -128,6 +130,22 @@ def main() -> None:
             "lines": round(float(coverage.get("percent_covered", 0)), 1),
         },
         "load": {"p95Ms": load.get("p95Ms"), "requests": load.get("requests", 0), "errors": load.get("errors", 0)},
+        # what the index on the variance query is worth, measured by scripts/explain.py in this run
+        "indexBenchmark": (
+            {
+                "label": bench.get("label"),
+                "query": bench.get("query"),
+                "rows": bench.get("rows"),
+                "withIndexMs": bench.get("withIndexMs"),
+                "withoutIndexMs": bench.get("withoutIndexMs"),
+                "speedup": bench.get("speedup"),
+                "planWithIndex": bench.get("planWithIndex"),
+                "planWithoutIndex": bench.get("planWithoutIndex"),
+                "measuredAt": bench.get("measuredAt"),
+            }
+            if bench
+            else None
+        ),
         "whatsNew": whats_new,
     }
     Path(args.out).write_text(json.dumps(status, ensure_ascii=False, indent=2), encoding="utf-8")
