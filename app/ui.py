@@ -210,13 +210,26 @@ document.querySelector("#sort").onchange = function (e) { state.sort = e.target.
 document.querySelector("#status").onchange = function (e) { state.status = e.target.value; loadTable(); };
 document.querySelector("#q").oninput = function (e) { clearTimeout(window._t); window._t = setTimeout(function () { state.q = e.target.value; loadTable(); }, 300); };
 
-fetch("/api/health").then(function (r) { return r.json(); }).then(function (h) {
-  document.querySelector("#src").textContent = "NYC Open Data — Mayor's Management Report Spending and Budget (" + h.lines + " سطر، " + h.agencies + " جهة، " + h.first_year + "–" + h.last_year + ")";
-  return fetch("/api/years").then(function (r) { return r.json(); });
-}).then(function (d) {
+// The data-source line used to sit on "…" for ever when the health call failed: there was no
+// failure path at all, so a slow or refused request left a permanent loading state in the footer.
+// Now it always resolves to either the description or a sentence saying it could not be read.
+function setSource(text) { var el = document.querySelector("#src"); if (el) el.textContent = text; }
+function describeSource(h) {
+  if (!h || h.lines == null || h.agencies == null) return "تعذّر قراءة وصف البيانات من الخادم — الأرقام المعروضة من آخر استجابة ناجحة.";
+  return "NYC Open Data — Mayor's Management Report Spending and Budget (" + h.lines + " سطر، " + h.agencies + " جهة، " + h.first_year + "–" + h.last_year + ")";
+}
+(function loadSource() {
+  var ctl = window.AbortController ? new AbortController() : null;
+  var timer = setTimeout(function () { if (ctl) ctl.abort(); }, 8000);
+  fetch("/api/health", ctl ? { signal: ctl.signal } : undefined)
+    .then(function (r) { return r.json(); })
+    .then(function (h) { clearTimeout(timer); setSource(describeSource(h)); })
+    .catch(function () { clearTimeout(timer); setSource("تعذّر قراءة وصف البيانات من الخادم — الأرقام المعروضة من آخر استجابة ناجحة."); });
+})();
+fetch("/api/years").then(function (r) { return r.json(); }).then(function (d) {
   var sel = document.querySelector("#year");
-  d.years.forEach(function (y) { var o = document.createElement("option"); o.value = y; o.textContent = y; sel.appendChild(o); });
-});
+  (d.years || []).forEach(function (y) { var o = document.createElement("option"); o.value = y; o.textContent = y; sel.appendChild(o); });
+}).catch(function () { toast("تعذّر تحميل قائمة السنوات"); });
 loadTable();
 </script>
 </body>

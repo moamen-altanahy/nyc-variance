@@ -113,7 +113,7 @@ fetch('__STATUS_URL__').then(function(r){return r.json();}).then(function(payloa
   ob.textContent = healthy ? 'All checks passing' : 'Degraded';
   document.getElementById('health').textContent = healthy ? 'health ok' : 'health degraded';
   var db = (live.checks&&live.checks.db)||null;
-  document.getElementById('checked').textContent = 'checked '+(live.checkedAt||'')+(db&&db.ms!=null?' · database '+db.ms+' ms':'')+(live.commit?' · commit '+String(live.commit).slice(0,7):'');
+  document.getElementById('checked').textContent = 'checked '+(live.checkedAt||'')+(db&&db.ms!=null?' · database '+db.ms+' ms':'')+(live.dbFirstMs!=null?' (first connection '+live.dbFirstMs+' ms)':'')+(live.commit?' · commit '+String(live.commit).slice(0,7):'');
   var run = ci.runUrl ? {href:ci.runUrl, text:'the CI run '+ci.runId} : {text:'no CI run has written the numbers yet'};
   var box=document.getElementById('sections'); box.innerHTML='';
   var dbcheck=(live.checks&&live.checks.db)||null;
@@ -421,6 +421,13 @@ def init(
         if query is not None:
             t = time.perf_counter()
             try:
+                query("SELECT 1")
+                # the first round trip on a fresh instance includes opening the connection to a
+                # pooled Postgres, which is hundreds of milliseconds and is not query time. Measure
+                # the warm round trip separately and label both, rather than showing the connect as
+                # if it were the database answering slowly.
+                live["dbFirstMs"] = round((time.perf_counter() - t) * 1000, 1)
+                t = time.perf_counter()
                 query("SELECT 1")
                 live["dbMs"] = round((time.perf_counter() - t) * 1000, 1)
                 errors = error_count(query)
