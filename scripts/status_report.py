@@ -129,7 +129,8 @@ def main() -> None:
             "functions": round(float(coverage.get("percent_covered", 0)), 1),
             "lines": round(float(coverage.get("percent_covered", 0)), 1),
         },
-        "load": {"p95Ms": load.get("p95Ms"), "requests": load.get("requests", 0), "errors": load.get("errors", 0)},
+        "load": {"p95Ms": load.get("p95Ms"), "p50Ms": load.get("p50Ms"), "requests": load.get("requests", 0),
+                 "concurrency": load.get("concurrency"), "errors": load.get("errors", 0)},
         # what the index on the variance query is worth, measured by scripts/explain.py in this run
         "indexBenchmark": (
             {
