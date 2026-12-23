@@ -32,7 +32,8 @@ def test_the_status_payload_carries_a_p95_the_server_measured():
 
     perf.reset()
     client = _client()
-    for _ in range(6):
+    # seven, because the first request on a fresh instance is reported on its own
+    for _ in range(7):
         client.get("/api/health")
 
     body = client.get("/api/status").json()
@@ -75,3 +76,23 @@ def test_the_benchmark_file_has_the_shape_the_page_reads():
     for key in ("label", "rows", "withIndexMs", "withoutIndexMs", "speedup"):
         assert key in data, "docs/benchmark.json is missing %s" % key
     assert data["withoutIndexMs"] >= data["withIndexMs"], data
+
+
+def test_the_first_request_is_reported_separately_not_counted():
+    """The first request on a fresh instance opens the pooled connection, so it is not request time.
+
+    Counting it made the app's own p95 read as a second of latency, which is the connection setup, not
+    the query. The payload keeps that first number on its own and the percentiles are over what follows.
+    """
+    from app import perf
+
+    perf.reset()
+    client = _client()
+    client.get("/api/health")  # the first one: opens the connection
+    for _ in range(3):
+        client.get("/api/health")
+
+    body = client.get("/api/status").json()
+    server = body["perf"]["server"]
+    assert server["firstRequestMs"] is not None, server
+    assert server["requests"] == 3, server

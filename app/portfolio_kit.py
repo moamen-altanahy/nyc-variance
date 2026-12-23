@@ -143,7 +143,7 @@ fetch('__STATUS_URL__').then(function(r){return r.json();}).then(function(payloa
       sec.evidence?{href:sec.evidence,text:'the code that enforces it'}:{text:'pending'}, sec.status==='verified'));
   var perf = s.perf || {}, srv = perf.server || {}, idx = perf.indexes || {}, bench = perf.benchmark || {};
   var perfBits = [];
-  if(srv.p95Ms!=null) perfBits.push('p95 '+srv.p95Ms+' ms over '+srv.requests+' requests the server timed itself');
+  if(srv.p95Ms!=null) perfBits.push('p95 '+srv.p95Ms+' ms over '+srv.requests+' '+(srv.requests===1?'request':'requests')+' the server timed itself');
   else if(l.p95Ms!=null) perfBits.push('p95 '+l.p95Ms+' ms from the CI load test');
   if(idx.count!=null) perfBits.push(idx.count+' indexes on the database');
   if(bench.speedup!=null) perfBits.push('the index is worth '+bench.speedup+'x on '+bench.label);
@@ -153,13 +153,14 @@ fetch('__STATUS_URL__').then(function(r){return r.json();}).then(function(payloa
   if(!perfWhy.length) perfWhy.push('the load test has not run yet');
   var perf = s.perf || {}, srv = perf.server || {}, idx = perf.indexes || {}, bench = perf.benchmark || {};
   var headline = (l.p95Ms!=null) ? ('p95 '+l.p95Ms+' ms over '+(l.requests||0)+' requests in the CI load test')
-                : (srv.p95Ms!=null ? ('p95 '+srv.p95Ms+' ms over '+srv.requests+' requests the server timed itself') : 'not measured yet');
+                : (srv.p95Ms!=null ? ('p95 '+srv.p95Ms+' ms over '+srv.requests+' '+(srv.requests===1?'request':'requests')+' the server timed itself') : 'not measured yet');
   var perfBits = [headline];
   if(idx.count!=null) perfBits.push(idx.count+' indexes on the database');
   if(bench.speedup!=null) perfBits.push('the index is worth '+bench.speedup+'x on '+bench.label);
   var perfWhy = [];
   if(l.p95Ms!=null) perfWhy.push((l.requests||0)+' requests'+(l.concurrency!=null?' at concurrency '+l.concurrency:'')+', '+(l.errors||0)+' errors, measured by the CI load test');
-  if(srv.p95Ms!=null) perfWhy.push('the app itself measured p50 '+srv.p50Ms+' ms and p95 '+srv.p95Ms+' ms over '+srv.requests+' requests since this instance started');
+  if(srv.p95Ms!=null) perfWhy.push('the app itself measured p50 '+srv.p50Ms+' ms and p95 '+srv.p95Ms+' ms over '+srv.requests+' '+(srv.requests===1?'request':'requests')+' since this instance started'+(srv.firstRequestMs!=null?', not counting the first one ('+srv.firstRequestMs+' ms, which opens the database connection)':''));
+  else if(srv.firstRequestMs!=null) perfWhy.push('the first request on this instance took '+srv.firstRequestMs+' ms and opened the database connection; no second one has been timed yet');
   if(bench.withIndexMs!=null) perfWhy.push('EXPLAIN on '+bench.rows+' rows: '+bench.withIndexMs+' ms with the index, '+bench.withoutIndexMs+' ms without');
   if(!perfWhy.length) perfWhy.push('the load test has not run yet');
   box.appendChild(section(5,'Performance: indexes, cache, measured response time, load test',
