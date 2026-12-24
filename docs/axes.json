@@ -29,5 +29,11 @@
     "kind": "recording",
     "value": "a short walkthrough recording and a written case study",
     "url": "/demo/video"
+  },
+  "staging": {
+    "status": "verified",
+    "value": "a staging deployment of its own on its own Postgres (ep-super-rice, not the production host ep-cold-firefly), running the staging branch, with the same 321 lines across 55 agencies as production",
+    "url": "https://nyc-variance-staging.vercel.app",
+    "evidence": "https://nyc-variance-staging.vercel.app/api/health"
   }
 }
