@@ -53,8 +53,10 @@ class SecurityHeaders(BaseHTTPMiddleware):
 class CacheReads(BaseHTTPMiddleware):
     '''Lets the CDN answer repeat reads for a few minutes.
 
-    Reads a visitor writes to (notes, follow-ups) and the liveness and status
-    endpoints are never cached, so a page still shows what was just saved.
+    Rule for this list: any GET whose response reflects a visitor's own write, and any
+    endpoint that is or becomes auth-scoped, belongs in SKIP. Nothing here is cached
+    publicly, because a shared cache would hand one visitor another visitor's data the
+    moment this app grows a login.
     '''
 
     SKIP = ('/api/health', '/api/status', '/api/notes', '/api/followups')
