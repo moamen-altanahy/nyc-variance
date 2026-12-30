@@ -4,8 +4,9 @@ import io
 import uuid
 from datetime import datetime, timezone
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, Response
+from . import i18n
 from pydantic import BaseModel
 
 from . import logic
@@ -74,9 +75,20 @@ def load_rows(year=None, q=None):
     return rows
 
 
+def _lang(request=None, lang=None):
+    """The language a page opens in: English unless the visitor asked for Arabic."""
+    if lang:
+        return lang
+    if request is not None:
+        asked = request.query_params.get("lang") or request.cookies.get("lang")
+        if asked:
+            return asked
+    return "en"
+
+
 @app.get("/", response_class=HTMLResponse)
-def index():
-    return PAGE
+def index(request: Request, lang: str | None = None):
+    return i18n.localize(PAGE, _lang(request, lang))
 
 
 @app.get("/api/health")
@@ -216,13 +228,13 @@ def _period(fy, q):
 
 
 @app.get("/dashboard", response_class=HTMLResponse)
-def dashboard():
-    return DASHBOARD_PAGE
+def dashboard(request: Request, lang: str | None = None):
+    return i18n.localize(DASHBOARD_PAGE, _lang(request, lang))
 
 
 @app.get("/powerbi", response_class=HTMLResponse)
-def powerbi_guide():
-    return POWERBI_PAGE
+def powerbi_guide(request: Request, lang: str | None = None):
+    return i18n.localize(POWERBI_PAGE, _lang(request, lang))
 
 
 @app.get("/api/dash/meta")

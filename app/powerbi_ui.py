@@ -57,7 +57,7 @@ PAGE = r"""<!doctype html>
     <p class="note">لا يمكن إنشاء ملف <code>.pbix</code> على خادم لينكس بدون Power BI Desktop، لذلك لا يوجد ملف pbix هنا. الملفات أعلاه هي البيانات النظيفة، والخطوات أدناه تعيد بناء نفس الصفحات في دقائق.</p>
   </div>
 
-  <div class="card">
+  <div class="card ar">
     <h2>خطوات إعادة البناء</h2>
     <ol>
       <li>افتح Power BI Desktop، ثم <b>Get data ← Text/CSV</b> واختر الخمسة ملفات. الترميز UTF-8 مع BOM حتى تظهر العناوين العربية سليمة.</li>
