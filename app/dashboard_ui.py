@@ -114,7 +114,7 @@ PAGE = r"""<!doctype html>
 
   /* ---------- profile ---------- */
   .profile{display:flex;flex-direction:column;gap:10px}
-  @media(min-width:1080px){.profile{position:sticky;top:16px}}
+  @media(min-width:1080px){.profile{align-self:stretch;justify-content:flex-start}.profile .pnote{margin-top:auto}}
   .pcrumb{font-size:11px;color:var(--dim)}
   .ptitle{font-size:15px;font-weight:700;margin:0}
   .pbig{display:flex;align-items:baseline;gap:10px}
