@@ -11,9 +11,12 @@ from pydantic import BaseModel
 from . import logic
 from . import hardening
 from . import demo
+from . import capital
 from . import portfolio_kit
 from . import perf
 from .db import Database, init_db
+from .dashboard_ui import PAGE as DASHBOARD_PAGE
+from .powerbi_ui import PAGE as POWERBI_PAGE
 from .ui import PAGE
 from fastapi.middleware.gzip import GZipMiddleware
 
@@ -192,3 +195,112 @@ def list_notes(year: str = ""):
         params = (year,)
     sql += " ORDER BY n.created_at DESC"
     return {"rows": db().query(sql, params)}
+
+
+# ---------------------------------------------------------------- the capital dashboard
+
+def _capital():
+    """The capital fact table, loaded on first use in an environment that has never had it."""
+    state = capital.ensure_seeded(db())
+    if state["state"] not in ("ready", "seeded"):
+        raise HTTPException(status_code=503, detail="the dataset is loading; try again in a moment")
+    return db()
+
+
+def _period(fy, q):
+    row, rows, exact = capital.resolve_period(db(), fy, q)
+    if row is None:
+        raise HTTPException(status_code=503, detail="no reporting periods loaded")
+    label = "FY%d Q%d" % (int(row["fiscal_year"]), int(row["fiscal_quarter"]))
+    return row, exact, label
+
+
+@app.get("/dashboard", response_class=HTMLResponse)
+def dashboard():
+    return DASHBOARD_PAGE
+
+
+@app.get("/powerbi", response_class=HTMLResponse)
+def powerbi_guide():
+    return POWERBI_PAGE
+
+
+@app.get("/api/dash/meta")
+def dash_meta():
+    handle = _capital()
+    return capital.cached(("meta",), lambda: capital.meta(handle))
+
+
+@app.get("/api/dash/summary")
+def dash_summary(fy: int = 0, q: int = 0, borough: str = "", category: str = ""):
+    handle = _capital()
+    row, exact, label = _period(fy or None, q or None)
+    period = row["period"]
+
+    def build():
+        kpis = capital.summary(handle, period, borough or None, category or None)
+        prev = capital.previous_period(handle, period)
+        prev_kpis = capital.summary(handle, prev, borough or None, category or None) if prev else None
+        return {
+            "period": period, "period_label": label, "period_end": row["period_end"], "exact": exact,
+            "filters": {"fy": fy or None, "q": q or None, "borough": borough or None, "category": category or None},
+            "kpis": kpis,
+            "previous": {"period": prev,
+                         "spend": prev_kpis["spend"] if prev_kpis else None,
+                         "spend_pct": prev_kpis["spend_pct"] if prev_kpis else None},
+        }
+
+    return capital.cached(("summary", period, fy, q, borough, category), build)
+
+
+@app.get("/api/dash/breakdown")
+def dash_breakdown(fy: int = 0, q: int = 0, by: str = "borough", borough: str = "", category: str = "", limit: int = 12):
+    handle = _capital()
+    row, exact, label = _period(fy or None, q or None)
+    period = row["period"]
+    try:
+        rows = capital.cached(("breakdown", period, fy, q, by, borough, category, limit),
+                              lambda: capital.breakdown(handle, period, by, borough or None, category or None, limit))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return {"by": by, "period": period, "period_label": label, "exact": exact, "rows": rows}
+
+
+@app.get("/api/dash/projects")
+def dash_projects(fy: int = 0, q: int = 0, borough: str = "", category: str = "", sort: str = "variance", limit: int = 25):
+    handle = _capital()
+    row, exact, label = _period(fy or None, q or None)
+    period = row["period"]
+    limit = max(1, min(int(limit), 200))
+    rows = capital.cached(("projects", period, fy, q, borough, category, sort, limit),
+                          lambda: capital.projects(handle, period, borough or None, category or None, sort, limit))
+    return {"period": period, "period_label": label, "exact": exact, "rows": rows}
+
+
+@app.get("/api/dash/margin")
+def dash_margin(fy: int = 0, q: int = 0, borough: str = "", category: str = "", limit: int = 12):
+    handle = _capital()
+    row, exact, label = _period(fy or None, q or None)
+    period = row["period"]
+    rows = capital.cached(("margin", period, fy, q, borough, category, limit),
+                          lambda: capital.margin_table(handle, period, borough or None, category or None, limit))
+    return {"period": period, "period_label": label, "exact": exact, "rows": rows}
+
+
+@app.get("/api/dash/trend")
+def dash_trend(borough: str = "", category: str = ""):
+    handle = _capital()
+    rows = capital.cached(("trend", borough, category), lambda: capital.trend(handle, borough or None, category or None))
+    return {"rows": rows}
+
+
+@app.get("/api/dash/powerbi/{name}.csv")
+def dash_powerbi(name: str):
+    handle = _capital()
+    try:
+        columns, rows = capital.star_schema_csv(handle, name)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="unknown table; try fact_capital_budget, dim_date, dim_borough, dim_agency or dim_category")
+    body = capital.csv_bytes(columns, rows)
+    return Response(body, media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": 'attachment; filename="%s.csv"' % name})

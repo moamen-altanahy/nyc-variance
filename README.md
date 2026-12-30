@@ -80,3 +80,25 @@ totals, note validation, and the shape of the real dataset (321 rows, 55 agencie
 | `GET /api/agency/{code}` | one agency's series and its notes |
 | `GET /api/notes?year=` | saved analyst notes |
 | `POST /api/notes` | save a note for an agency-year |
+
+## The dashboard (`/dashboard`)
+
+A dark, bilingual analytics view over New York City's capital projects reporting: a radial gauge
+of spend against the budget target, KPI tiles, a drill panel by borough and by category, a phase
+breakdown, a trend across the eleven published reports, and a table that follows the drill.
+Every figure is a SQL aggregate over `cap_fact` served by `/api/dash/*`; the page ships no data.
+
+| Endpoint | What it returns |
+| --- | --- |
+| `GET /api/dash/meta` | source, reporting periods, years, quarters, boroughs, latest totals |
+| `GET /api/dash/summary?fy=&q=&borough=&category=` | KPIs for the period, the previous report, `exact` |
+| `GET /api/dash/breakdown?by=borough\|category\|phase` | budget, spend, variance, share per key |
+| `GET /api/dash/projects?sort=&limit=` | the project table behind the drill |
+| `GET /api/dash/margin` | category margin table |
+| `GET /api/dash/trend` | one point per published report |
+| `GET /api/dash/powerbi/{fact_capital_budget,dim_date,dim_borough,dim_agency,dim_category}.csv` | star schema export |
+
+`/powerbi` is the bilingual rebuild guide for Power BI Desktop. There is no `.pbix`: one needs
+Power BI Desktop, which does not run on the Linux host that builds this, and the page says so.
+
+Source of the fact table: `data/SOURCE.md`; the extract is `scripts/extract_capital.py`.

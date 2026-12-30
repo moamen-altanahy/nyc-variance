@@ -47,3 +47,49 @@ This dataset covers the agencies that appear in the Mayor's Management Report. I
 debt service, pensions and reserves; for FY2017 that series totals about 168,000 $M against
 28,776 $M here. The comparison in this app is always budget against actual inside the same
 reporting series, so the scope mismatch does not affect any variance shown.
+
+---
+
+# Second source: the capital budget dashboard
+
+The dashboard at `/dashboard` reads a second public dataset, because the Mayor's Management
+Report above is an agency-level expense series: it has no borough, no programme and no
+monthly or quarterly report, so a region-and-product drill built on it would have to invent
+those dimensions. This one has them.
+
+- **Publisher:** NYC Open Data (City of New York)
+- **Dataset:** *Capital Projects Dashboard - Citywide Budget and Schedule*, id `fb86-vt7u`
+- **URL:** <https://data.cityofnewyork.us/City-Government/Capital-Projects-Dashboard-Citywide-Budget-and-Sc/gyhf-rsr3>
+- **Download used:** <https://data.cityofnewyork.us/resource/fb86-vt7u.csv?$limit=100000&$order=reporting_period> (62,354 rows)
+- **Retrieved:** 2026-12-30
+- **Units:** dollars, as published
+
+## What the extract does
+
+`scripts/extract_capital.py` builds `data/capital_budget_fact.csv.gz` (committed, ~2 MB gzipped).
+Grain: one row per project (`fms_id`) per reporting period.
+
+1. A budget line reported twice keeps its **highest** reported value, so a line is never summed twice.
+2. The project's budget lines are then **summed** into the project-period row. The lines carry
+   their own spend, which is why they are summed rather than maxed: 270 of the 306 multi-line
+   project-periods report different spend per line.
+3. `fiscal_year` and `fiscal_quarter` are **derived from the reporting period** in `app/capital.py`
+   (`fiscal()`), never read from a file: the City's fiscal year runs July-June, so `202305` is
+   FY2023 Q4 and `202309` is FY2024 Q1.
+4. A row with no borough, agency or category is kept with the value `Unspecified` rather than dropped:
+   it is 481 of 62,354 source rows and removing it would make the totals disagree with the source.
+
+| Measure | Value |
+| --- | --- |
+| Source rows | 62,354 |
+| Fact rows | 60,473 |
+| Projects | 8,503 |
+| Reporting periods | 11 (202305 - 202609) |
+| Latest period | 202609: 5,608 projects, $160.1B budget, $44.3B spend to date (27.7%) |
+
+## The reporting cadence, and what a quarter means
+
+The City publishes this dashboard a few times a year (roughly May, September and January), not
+every quarter. A fiscal quarter with no report of its own therefore resolves to the latest report
+published on or before that quarter's end, and the API returns `exact: false` so the page prints
+"figures are from <period>" instead of claiming a quarter it does not have.

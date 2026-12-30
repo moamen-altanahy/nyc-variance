@@ -124,3 +124,30 @@ FastAPI على Vercel، وPostgres (Neon) في الإنتاج وSQLite في ال
 مفيش موديل تنبؤي ولا كشف شذوذ: الترتيب حساب يقدر المراجع يعيده. مفيش أعمدة مشتقة مخزنة. مفيش تعديل
 للملاحظات — التصحيح ملاحظة تانية، وده اللي بيخلي السجل أمين. مفيش بيئة staging بقاعدة بيانات خاصة، ولا نسخ
 احتياطي مُدار على الاستضافة المجانية: الاختبار مع `pg_dump` هو الحكاية.
+
+---
+
+## The dashboard: capital budget against spend, by borough and by category
+
+**Problem.** The variance analysis answered "which agency line moved", and a company looking at a
+portfolio wants the other question: where is the money, how much of it has actually been spent,
+and which parts of the programme are behind. That needs a region dimension, a product dimension
+and a time dimension the expense series does not carry.
+
+**Solution.** A dashboard at `/dashboard` built on New York City's own capital projects reporting
+(62,354 published rows, 60,473 project-period facts after the extract): a radial gauge of spend
+against the budget target, KPI tiles, a drill panel by borough and by category, a phase breakdown,
+a spend trend across the eleven published reports, and a table that follows the drill. Arabic and
+English, right-to-left when Arabic, dark, and animated between views.
+
+**How it is built.** The page ships no data. It calls `/api/dash/*`, which aggregates in Postgres
+through the same connection pool as the rest of the app, with the aggregations cached for five
+minutes and every figure reproducible from SQL. The star schema behind it is downloadable as CSV
+for Power BI Desktop, with a bilingual guide to rebuilding the same pages there.
+
+**What was hard.** Three things. The City publishes roughly every four months, so a fiscal quarter
+usually has no report of its own: the app resolves to the latest report on or before the quarter's
+end and tells the page, rather than inventing a quarter. The source repeats projects across budget
+lines and sometimes repeats a line, so the extract collapses a repeated line to its highest value
+before summing the project. And the expense series has no geography at all, which is why the
+dashboard reads a second real dataset instead of deriving one.

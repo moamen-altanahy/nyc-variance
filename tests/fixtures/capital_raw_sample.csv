@@ -1,0 +1,9 @@
+reporting_period,managing_agency,fms_id,total_budget,spend_to_date,fms_project_name,current_phase,borough,budget_line,ten_year_plan_category
+202505,DEP,P1,600000,250000,School roof,Construction,Manhattan,SC-1,SCHOOL BUILDINGS
+202505,DEP,P1,400000,250000,School roof,Construction,Manhattan,SC-2,SCHOOL BUILDINGS
+202505,DEP,P1,400000,250000,School roof,Construction,Manhattan,SC-2,SCHOOL BUILDINGS
+202505,DOT,P2,500000,600000,Bridge paint,Design,Brooklyn,BR-1,BRIDGE RECONSTRUCTION
+202505,DPR,P3,250000,0,Playground,Pending,Bronx,PK-1,NEIGHBORHOOD PARKS AND PLAYGROUNDS
+202505,,P9,100000,50000,No agency,Construction,,XX-1,
+202509,DEP,P1,600000,700000,School roof,Construction,Manhattan,SC-1,SCHOOL BUILDINGS
+202509,DEP,P1,400000,700000,School roof,Construction,Manhattan,SC-2,SCHOOL BUILDINGS

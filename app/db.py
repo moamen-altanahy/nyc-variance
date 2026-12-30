@@ -82,6 +82,42 @@ class Database:
         finally:
             con.close()
 
+    def bulk_load(self, table, columns, rows):
+        """Load many rows in one round trip: COPY on Postgres, executemany on SQLite.
+
+        The dashboard's fact table is 60,000 rows; inserting them one statement at a time over a
+        pooled connection is the difference between a two-second first request and a timeout.
+        """
+        rows = list(rows)
+        if not rows:
+            return 0
+        if not self.pg:
+            self.executemany(
+                "INSERT INTO %s (%s) VALUES (%s)" % (table, ",".join(columns), ",".join("?" * len(columns))),
+                rows,
+            )
+            return len(rows)
+        import io as _io
+
+        def cell(value):
+            if value is None:
+                return "\\N"
+            return str(value).replace("\\", "\\\\").replace("\t", " ").replace("\n", " ").replace("\r", " ")
+
+        buf = _io.StringIO()
+        for row in rows:
+            buf.write("\t".join(cell(v) for v in row))
+            buf.write("\n")
+        con = self._connect()
+        try:
+            cur = con.cursor()
+            with cur.copy("COPY %s (%s) FROM STDIN" % (table, ",".join(columns))) as copy:
+                copy.write(buf.getvalue())
+            con.commit()
+        finally:
+            con.close()
+        return len(rows)
+
 
 SCHEMA = [
     """CREATE TABLE IF NOT EXISTS budget_lines (
@@ -106,6 +142,32 @@ SCHEMA = [
         created_at TEXT NOT NULL
     )""",
     """CREATE INDEX IF NOT EXISTS notes_agency_year_idx ON notes (agency_code, fiscal_year)""",
+    # --- the capital-budget star: the fact table the dashboard reads, and its date dimension.
+    # The period column is the City's own reporting period (yyyymm); fiscal_year and
+    # fiscal_quarter are carried on the fact so a filter never needs a join.
+    """CREATE TABLE IF NOT EXISTS cap_fact (
+        fms_id TEXT NOT NULL,
+        period TEXT NOT NULL,
+        project_name TEXT NOT NULL,
+        agency TEXT NOT NULL,
+        borough TEXT NOT NULL,
+        category TEXT NOT NULL,
+        phase TEXT NOT NULL,
+        fiscal_year INTEGER NOT NULL,
+        fiscal_quarter INTEGER NOT NULL,
+        budget_usd DOUBLE PRECISION NOT NULL,
+        spend_usd DOUBLE PRECISION NOT NULL,
+        PRIMARY KEY (fms_id, period)
+    )""",
+    """CREATE INDEX IF NOT EXISTS cap_fact_period_idx ON cap_fact (period)""",
+    """CREATE INDEX IF NOT EXISTS cap_fact_period_borough_idx ON cap_fact (period, borough)""",
+    """CREATE INDEX IF NOT EXISTS cap_fact_period_category_idx ON cap_fact (period, category)""",
+    """CREATE TABLE IF NOT EXISTS dim_date (
+        period TEXT PRIMARY KEY,
+        fiscal_year INTEGER NOT NULL,
+        fiscal_quarter INTEGER NOT NULL,
+        period_end TEXT NOT NULL
+    )""",
 ]
 
 

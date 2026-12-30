@@ -1,0 +1,10 @@
+fms_id,project_name,agency,borough,category,phase,period,fiscal_year,fiscal_quarter,budget_usd,spend_usd
+P1,School roof,DEP,Manhattan,SCHOOL BUILDINGS,Construction,202505,2025,1,1000000,400000
+P2,Bridge paint,DOT,Brooklyn,BRIDGE RECONSTRUCTION,Design,202505,2025,1,500000,600000
+P3,Playground,DPR,Bronx,NEIGHBORHOOD PARKS AND PLAYGROUNDS,Pending,202505,2025,1,250000,0
+P4,Sewer main,DEP,Queens,SEWER RECONSTRUCTION,Construction,202505,2025,1,750000,300000
+P1,School roof,DEP,Manhattan,SCHOOL BUILDINGS,Construction,202509,2026,1,1000000,700000
+P2,Bridge paint,DOT,Brooklyn,BRIDGE RECONSTRUCTION,Design,202509,2026,1,500000,650000
+P3,Playground,DPR,Bronx,NEIGHBORHOOD PARKS AND PLAYGROUNDS,Pending,202509,2026,1,250000,50000
+P4,Sewer main,DEP,Queens,SEWER RECONSTRUCTION,Construction,202509,2026,1,750000,450000
+P5,Library roof,DCLA,Staten Island,LIBRARIES,Construction,202509,2026,1,300000,120000

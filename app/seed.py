@@ -31,7 +31,7 @@ def read_lines(path=CSV_PATH):
     return rows
 
 
-def seed(db, path=CSV_PATH):
+def seed(db, path=CSV_PATH, capital=True):
     db.execute("DROP TABLE IF EXISTS budget_lines")
     init_db(db)
     rows = read_lines(path)
@@ -40,6 +40,12 @@ def seed(db, path=CSV_PATH):
         " VALUES (?, ?, ?, ?, ?, ?)",
         [(r["agency_code"], r["agency_name"], r["fiscal_year"], r["budget_musd"], r["actual_musd"], r["units_compared"]) for r in rows],
     )
+    if capital:
+        from . import capital as _capital
+
+        # the dashboard's fact table travels with the repository as a gzip; the seed loads it so a
+        # fresh database (CI, staging, a laptop) has the dashboard working on first request
+        _capital.seed(db)
     return len(rows)
 
 

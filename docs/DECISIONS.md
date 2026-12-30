@@ -83,3 +83,34 @@ Found by running the integration suite against the staging database, not by read
 - Cold starts on the free plan.
 - Free Neon Postgres has no managed backup: the restore drill in CI plus a `pg_dump` is the story, in
   `docs/RUNBOOK.md`.
+
+## The dashboard reads a second NYC dataset, not a derived one
+
+**Decision:** the dashboard's fact table comes from *Capital Projects Dashboard* (`fb86-vt7u`),
+not from the expense series the rest of the app uses.
+**Why:** the expense series has no borough, no programme and no sub-annual report. The brief asks
+for a drill by region and by product with a real target; deriving borough or quarter from an
+agency total would be invented data, and inventing data is the one thing this project does not do.
+Both datasets are real, both are documented in `data/SOURCE.md`, and the app says which one each
+view reads.
+
+## A quarter resolves to the nearest published report
+
+**Decision:** `resolve_period()` picks the latest report on or before the quarter's end and returns
+`exact: false` when it had to step back.
+**Why:** the City publishes a few times a year. Pretending every quarter has its own figures, or
+hiding the ones that do not, would both mislead. The page prints which report the numbers are from.
+
+## The 60,000-row fact table is loaded by the app, once, under a lock
+
+**Decision:** `capital.ensure_seeded()` loads the committed gzip on the first request, inside a
+Postgres advisory lock, using `COPY`.
+**Why:** the deployment has no shell and no migration step, and inserting 60,000 rows one statement
+at a time over a pooled Neon connection is the difference between a two-second first request and a
+timeout. `COPY` takes about a second; the advisory lock stops two cold instances loading it twice.
+
+## No .pbix file, and the page says so
+
+**Decision:** ship the star schema as five CSVs plus a bilingual rebuild guide at `/powerbi`.
+**Why:** a real `.pbix` needs Power BI Desktop, which does not run on the Linux host that builds
+this. A hand-made file that opens with broken relationships would be worse than no file.
