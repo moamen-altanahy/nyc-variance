@@ -114,7 +114,7 @@ PAGE = r"""<!doctype html>
 
   /* ---------- profile ---------- */
   .profile{display:flex;flex-direction:column;gap:10px}
-  @media(min-width:1080px){.profile{align-self:stretch;justify-content:flex-start}.profile .pnote{margin-top:auto}}
+  @media(min-width:1080px){.profile{align-self:stretch;justify-content:flex-start}.profile .pnote{margin-top:6px}}
   .pcrumb{font-size:11px;color:var(--dim)}
   .ptitle{font-size:15px;font-weight:700;margin:0}
   .pbig{display:flex;align-items:baseline;gap:10px}
@@ -131,7 +131,7 @@ PAGE = r"""<!doctype html>
   .pnums b.pos{color:var(--teal2)}
   .pcharthead{display:flex;justify-content:space-between;font-size:10.5px;color:var(--dim);margin-top:2px}
   .pcharthead i{font-style:normal;color:var(--gold)}
-  svg.pchart{width:100%;height:132px;display:block}
+  svg.pchart{width:100%;flex:1;min-height:132px;display:block}
   .pnote{font-size:11.5px;color:var(--muted);line-height:1.65;margin:0}
 
   footer.foot{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:22px;font-size:11px;color:var(--dim)}

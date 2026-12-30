@@ -229,7 +229,13 @@ def _period(fy, q):
 
 @app.get("/dashboard", response_class=HTMLResponse)
 def dashboard(request: Request, lang: str | None = None):
-    return i18n.localize(DASHBOARD_PAGE, _lang(request, lang))
+    # The dashboard carries its own language switch in the header, so it does not use the shared
+    # wrapper: that wrapper appends a second switch link after the header, which on this page is a
+    # stray link outside the control row. `?lang=ar` sets the page's opening language instead.
+    page = DASHBOARD_PAGE
+    if str(_lang(request, lang)).lower().startswith("ar"):
+        page = page.replace('var LANG = "en";', 'var LANG = "ar";')
+    return page
 
 
 @app.get("/powerbi", response_class=HTMLResponse)
