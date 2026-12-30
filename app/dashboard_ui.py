@@ -1,237 +1,244 @@
 """The dashboard page: one HTML string, no build step, no CDN.
 
-Dark, dense, and built for a screen someone is being shown: a radial gauge against the budget
-target, KPI tiles, a drill panel by borough and by category, a trend line, and a table that
-follows whichever bar was clicked. Arabic and English, right-to-left when Arabic. Every figure
-comes from /api/dash/*, which reads Postgres; the page ships no data of its own.
+Built to the reference clip: a segmented ring gauge with a tick ring and no needle, the headline
+status sentence beside the brand, a tree of KPI rows instead of tiles, a profile panel on the
+right with the period-by-period columns and three callouts, primary tabs under the brand, the
+header controls in the clip's order, and the author line in the footer. Arabic and English, right
+to left when Arabic. Every figure comes from /api/dash/*, which reads Postgres.
 """
 
 PAGE = r"""<!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>لوحة الموازنة الرأسمالية — تحليل الانحراف</title>
-<meta name="description" content="Capital budget against spend to date, by borough and by category, from New York City's own capital projects reporting.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%230b1120' stroke='%2322d3ee' stroke-width='3'/%3E%3C/svg%3E">
+<title>تحليل الموازنة الرأسمالية — مدينة نيويورك</title>
+<meta name="description" content="Capital budget against spend to date, by agency, borough, category and phase, from New York City's own capital projects reporting.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%2305100c' stroke='%23e8b978' stroke-width='3'/%3E%3C/svg%3E">
 <style>
   :root{
-    --bg:#070b14; --bg2:#0b1120; --panel:#0f172a; --panel2:#131e35; --line:#1e2a44;
-    --ink:#e8eefc; --muted:#8ea0bf; --dim:#5d7095;
-    --accent:#22d3ee; --accent2:#3b82f6; --good:#34d399; --warn:#fbbf24; --bad:#fb7185;
-    --gauge: 27.7;
+    --bg:#04100c; --bg2:#061711; --panel:#0a1a15; --panel2:#0d2119; --line:#1a3a2e;
+    --ink:#eaf2ee; --muted:#8ba79d; --dim:#5f7c72;
+    --gold:#e8b978; --gold2:#f5dcb0; --orange:#e07a3c; --teal:#2f9e8f; --teal2:#43c2a8; --red:#e2725b;
   }
   *{box-sizing:border-box}
   html,body{margin:0;padding:0}
   body{
     background:
-      radial-gradient(1200px 600px at 80% -10%, rgba(34,211,238,.10), transparent 60%),
-      radial-gradient(900px 500px at 0% 100%, rgba(59,130,246,.10), transparent 55%),
+      radial-gradient(900px 520px at 12% 8%, rgba(47,158,143,.16), transparent 62%),
+      radial-gradient(800px 500px at 92% 90%, rgba(224,122,60,.10), transparent 60%),
+      radial-gradient(600px 400px at 70% 0%, rgba(232,185,120,.07), transparent 65%),
       var(--bg);
     color:var(--ink);
     font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic",system-ui,-apple-system,sans-serif;
     font-variant-numeric:tabular-nums;
     min-height:100vh;
+    background-attachment:fixed;
   }
-  a{color:inherit}
-  .wrap{max-width:1360px;margin:0 auto;padding:18px 16px 40px}
-  header.top{display:flex;gap:14px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;margin-bottom:14px}
-  .brand{display:flex;gap:12px;align-items:center}
-  .pulse{width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 0 rgba(34,211,238,.6);animation:pulse 2.4s infinite}
-  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(34,211,238,.55)}70%{box-shadow:0 0 0 12px rgba(34,211,238,0)}100%{box-shadow:0 0 0 0 rgba(34,211,238,0)}}
-  .brand h1{margin:0;font-size:19px;letter-spacing:.2px}
-  .brand p{margin:3px 0 0;font-size:12px;color:var(--muted)}
+  body:before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+    background-image:radial-gradient(rgba(120,180,160,.10) 1px, transparent 1px);
+    background-size:26px 26px;opacity:.5;
+    mask-image:radial-gradient(70% 60% at 50% 40%, #000 30%, transparent 100%);
+  }
+  .app{position:relative;z-index:1;max-width:1400px;margin:0 auto;padding:20px 22px 30px}
+  a{color:inherit;text-decoration:none}
+
+  /* ---------- header ---------- */
+  header.top{display:flex;gap:18px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;margin-bottom:6px}
+  .brand{display:flex;gap:16px;align-items:center}
+  .mark{line-height:.95;font-weight:800;letter-spacing:.14em;font-size:19px;border-inline-end:1px solid rgba(232,185,120,.25);padding-inline-end:16px}
+  .mark span{display:block}
+  .mark span:first-child{color:var(--ink)}
+  .mark span:last-child{color:var(--gold)}
+  .head .crumb{font-size:11.5px;color:var(--muted);margin-bottom:3px}
+  .head .status{font-size:19px;font-weight:700;letter-spacing:-.2px}
+  .head .status b{color:var(--gold)}
   .tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-  .seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--panel)}
-  .seg button{background:transparent;border:0;color:var(--muted);padding:7px 14px;font:inherit;font-size:12.5px;cursor:pointer;transition:.18s}
-  .seg button.on{background:linear-gradient(135deg,var(--accent2),var(--accent));color:#04121c;font-weight:700}
-  .chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:6px 12px;font-size:12px;color:var(--muted);text-decoration:none;transition:.18s}
-  .chip:hover{border-color:var(--accent);color:var(--ink)}
-  .filters{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-bottom:14px}
-  .field{display:flex;flex-direction:column;gap:5px}
-  .field label{font-size:11px;color:var(--dim);letter-spacing:.3px}
-  select{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font:inherit;font-size:13px;min-width:118px;cursor:pointer}
-  select:focus{outline:2px solid rgba(34,211,238,.5);outline-offset:1px}
-  .asof{font-size:12px;color:var(--muted);padding:9px 12px;border:1px dashed var(--line);border-radius:10px}
-  .asof b{color:var(--accent);font-weight:600}
-  .grid{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
-  @media(min-width:900px){
-    .grid{grid-template-columns:300px minmax(0,1.25fr) minmax(0,1fr);grid-template-areas:"kpi gauge drill" "kpi trend phase" "table table table"}
-    .kpis{grid-area:kpi}.gauge-card{grid-area:gauge}.drill-card{grid-area:drill}.trend-card{grid-area:trend}.phase-card{grid-area:phase}.table-card{grid-area:table}
+  .pills{display:inline-flex;background:rgba(10,26,21,.85);border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px}
+  .pills button{background:transparent;border:0;color:var(--muted);font:inherit;font-size:12px;padding:5px 11px;border-radius:999px;cursor:pointer;transition:.18s}
+  .pills button.on{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#1b1305;font-weight:700}
+  .search{display:flex;align-items:center;gap:7px;background:rgba(10,26,21,.85);border:1px solid var(--line);border-radius:999px;padding:7px 13px;min-width:170px}
+  .search input{background:transparent;border:0;color:var(--ink);font:inherit;font-size:12.5px;width:100%;outline:none}
+  .search input::placeholder{color:var(--dim)}
+  .btn{background:rgba(10,26,21,.85);border:1px solid var(--line);color:var(--muted);font:inherit;font-size:12px;padding:7px 13px;border-radius:999px;cursor:pointer;transition:.18s}
+  .btn:hover{border-color:rgba(232,185,120,.45);color:var(--ink)}
+  .lang{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:rgba(10,26,21,.85)}
+  .lang button{background:transparent;border:0;color:var(--muted);font:inherit;font-size:12px;padding:7px 12px;cursor:pointer;transition:.18s}
+  .lang button.on{background:rgba(232,185,120,.16);color:var(--gold2);font-weight:600}
+
+  /* ---------- tabs ---------- */
+  nav.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 12px}
+  nav.tabs button{background:transparent;border:1px solid transparent;color:var(--muted);font:inherit;font-size:13px;padding:6px 14px;border-radius:999px;cursor:pointer;transition:.18s}
+  nav.tabs button:hover{color:var(--ink)}
+  nav.tabs button.on{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#1b1305;font-weight:700}
+
+  /* ---------- layout ---------- */
+  .grid{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+  @media(min-width:1080px){
+    .grid{grid-template-columns:minmax(300px,.92fr) minmax(330px,1.15fr) minmax(300px,.95fr);align-items:start}
   }
-  .card{background:linear-gradient(180deg,rgba(19,30,53,.92),rgba(15,23,42,.92));border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 18px 40px -28px rgba(0,0,0,.9)}
-  .card h2{margin:0 0 10px;font-size:12px;letter-spacing:.6px;text-transform:uppercase;color:var(--dim);font-weight:600}
-  .kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-content:start}
-  .kpi{border:1px solid var(--line);border-radius:12px;padding:10px 11px;background:rgba(11,17,32,.6);transition:.25s}
-  .kpi:hover{border-color:#2b3c60;transform:translateY(-1px)}
-  .kpi .k{font-size:10.5px;color:var(--dim);letter-spacing:.4px}
-  .kpi .v{font-size:17px;font-weight:700;margin-top:5px;letter-spacing:-.2px}
-  .kpi .s{font-size:10.5px;color:var(--muted);margin-top:3px}
-  .kpi.accent .v{color:var(--accent)}
-  .kpi.good .v{color:var(--good)}
-  .kpi.bad .v{color:var(--bad)}
-  .kpi.warn .v{color:var(--warn)}
-  .gauge-card{display:flex;flex-direction:column;align-items:center}
-  .gauge-wrap{position:relative;width:100%;max-width:340px}
-  .gauge-wrap svg{width:100%;height:auto;display:block;overflow:visible}
-  .gauge-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;padding-top:6px}
-  .gauge-value{font-size:40px;font-weight:800;letter-spacing:-1.4px;line-height:1;background:linear-gradient(135deg,#e8eefc,#7dd3fc);-webkit-background-clip:text;background-clip:text;color:transparent}
-  .gauge-value small{font-size:16px;font-weight:600;letter-spacing:0;color:var(--accent);-webkit-text-fill-color:var(--accent)}
-  .gauge-label{font-size:11.5px;color:var(--muted);margin-top:8px;text-align:center;max-width:180px;line-height:1.5}
-  .gauge-foot{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;margin-top:8px;font-size:11.5px;color:var(--muted)}
-  .gauge-foot b{color:var(--ink);font-weight:600}
-  .tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
-  .tabs button{background:rgba(11,17,32,.6);border:1px solid var(--line);color:var(--muted);border-radius:9px;padding:6px 11px;font:inherit;font-size:12px;cursor:pointer;transition:.18s}
-  .tabs button.on{background:rgba(34,211,238,.14);border-color:rgba(34,211,238,.55);color:var(--accent)}
-  .bars{display:flex;flex-direction:column;gap:9px}
-  .bar{display:grid;grid-template-columns:minmax(74px,1fr) minmax(0,2.1fr) 54px;gap:8px;align-items:center;cursor:pointer;border-radius:8px;padding:3px 2px;transition:.18s}
-  .bar:hover{background:rgba(34,211,238,.06)}
-  .bar.sel{background:rgba(34,211,238,.10);box-shadow:inset 0 0 0 1px rgba(34,211,238,.35)}
-  .bar .name{font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .bar .track{position:relative;height:16px;border-radius:6px;background:rgba(148,163,184,.12);overflow:hidden}
-  .bar .fill{position:absolute;inset-block:0;inset-inline-start:0;border-radius:6px;background:linear-gradient(90deg,rgba(59,130,246,.85),rgba(34,211,238,.85));width:0;transition:width .8s cubic-bezier(.22,1,.36,1)}
-  .bar .spend{position:absolute;inset-block:0;inset-inline-start:0;border-radius:6px;background:linear-gradient(90deg,rgba(251,191,36,.85),rgba(52,211,153,.9));width:0;transition:width .8s cubic-bezier(.22,1,.36,1) .12s}
-  .bar .pct{font-size:11px;color:var(--ink);text-align:end}
-  .legend{display:flex;gap:14px;font-size:10.5px;color:var(--dim);margin-top:10px}
-  .legend i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-inline-end:5px}
-  .trend-card{min-height:150px}
-  .phase-card .bars{gap:7px}
-  .phase-card .bar{grid-template-columns:minmax(64px,1fr) minmax(0,1.7fr) 46px}
-  .axis{display:flex;justify-content:space-between;font-size:10px;color:var(--dim);margin-top:6px;direction:ltr}
-  @media(max-width:700px){
-    th,td{padding:7px 8px;font-size:11.5px}
-    #tbl td:nth-child(2),#tbl th:nth-child(2),#tbl td:nth-child(4),#tbl th:nth-child(4){display:none}
-    .gauge-value{font-size:34px}
-  }
-  .table-card{grid-column:1/-1}
-  .scroll{overflow:auto;max-height:420px;border-radius:10px;border:1px solid var(--line)}
-  table{width:100%;border-collapse:collapse;font-size:12.5px}
-  th,td{padding:9px 11px;text-align:start;white-space:nowrap;border-bottom:1px solid rgba(30,42,68,.7)}
-  thead th{position:sticky;top:0;background:#101a2e;color:var(--dim);font-size:11px;font-weight:600;letter-spacing:.3px;z-index:1}
-  tbody tr{transition:.15s}
-  tbody tr:hover{background:rgba(34,211,238,.05)}
-  td.num{text-align:end;font-variant-numeric:tabular-nums}
-  .tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:10.5px;border:1px solid transparent}
-  .t-low{background:rgba(251,191,36,.12);color:var(--warn);border-color:rgba(251,191,36,.3)}
-  .t-mid{background:rgba(59,130,246,.12);color:#93c5fd;border-color:rgba(59,130,246,.3)}
-  .t-ok{background:rgba(52,211,153,.12);color:var(--good);border-color:rgba(52,211,153,.3)}
-  .t-over{background:rgba(251,113,133,.12);color:var(--bad);border-color:rgba(251,113,133,.3)}
-  footer{margin-top:18px;font-size:11px;color:var(--dim);display:flex;gap:14px;flex-wrap:wrap;justify-content:space-between}
-  footer a{color:var(--muted);text-decoration:none;border-bottom:1px dotted var(--line)}
-  .loading{opacity:.45;transition:.2s}
+  .card{background:linear-gradient(180deg,rgba(13,33,25,.92),rgba(10,26,21,.92));border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 24px 50px -34px #000}
+
+  /* ---------- gauge ---------- */
+  .gauge-card{display:flex;flex-direction:column;align-items:center;padding-top:10px}
+  .gauge{position:relative;width:100%;max-width:360px;aspect-ratio:1/1}
+  .gauge svg{width:100%;height:100%;overflow:visible}
+  .gauge-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+  .gval{font-size:44px;font-weight:800;letter-spacing:-1.6px;line-height:1}
+  .gof{font-size:12px;color:var(--muted);margin-top:6px}
+  .gfoot{margin-top:4px;text-align:center}
+  .gfoot .amount{font-size:20px;font-weight:800;color:var(--ink)}
+  .gfoot .cap{font-size:11.5px;color:var(--muted);margin-top:3px}
+
+  /* ---------- the tree ---------- */
+  .tree{display:flex;flex-direction:column;gap:9px}
+  .node{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;text-align:start;
+        background:linear-gradient(180deg,rgba(16,40,31,.92),rgba(11,28,22,.92));border:1px solid var(--line);
+        border-radius:12px;padding:8px 12px;cursor:pointer;transition:transform .16s,border-color .16s,box-shadow .16s;color:inherit;font:inherit}
+  .node:hover{border-color:rgba(232,185,120,.4);transform:translateY(-1px)}
+  .node.sel{border-color:rgba(232,185,120,.75);box-shadow:0 0 0 1px rgba(232,185,120,.25),0 12px 26px -18px rgba(232,185,120,.7)}
+  .node .nlabel{font-size:11.5px;color:var(--muted);grid-column:1/2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .node .npct{font-size:11px;color:var(--ink);grid-column:2/3;text-align:end}
+  .node .nval{font-size:17px;font-weight:700;grid-column:1/2;unicode-bidi:isolate}
+  .num,.pnums b,#gAmount,.status b,.npct,.node .nval{unicode-bidi:isolate}
+  .node .nbar{grid-column:1/3;height:4px;border-radius:4px;background:rgba(95,124,114,.25);overflow:hidden;margin-top:4px}
+  .node .nbar i{display:block;height:100%;width:0;border-radius:4px;background:linear-gradient(90deg,var(--orange),var(--gold));transition:width .9s cubic-bezier(.22,1,.36,1)}
+  .node.over .nbar i{background:linear-gradient(90deg,#b8542c,var(--red))}
+  .chip{position:absolute;inset-inline-end:-6px;top:-10px;background:linear-gradient(180deg,rgba(24,54,42,.98),rgba(13,33,25,.98));
+        border:1px solid rgba(232,185,120,.55);border-radius:10px;padding:6px 9px;font-size:10.5px;color:var(--muted);
+        box-shadow:0 10px 24px -14px #000;pointer-events:none;opacity:0;transform:translateY(4px);transition:.18s}
+  .node.sel .chip{opacity:1;transform:none}
+  .chip b{display:block;color:var(--ink);font-size:13px;margin-top:1px}
+  .more{font-size:11.5px;color:var(--dim);text-align:center;padding:2px}
+
+  /* ---------- profile ---------- */
+  .profile{display:flex;flex-direction:column;gap:10px}
+  @media(min-width:1080px){.profile{align-self:stretch;justify-content:flex-start}.profile .pnote{margin-top:auto}}
+  .pcrumb{font-size:11px;color:var(--dim)}
+  .ptitle{font-size:15px;font-weight:700;margin:0}
+  .pbig{display:flex;align-items:baseline;gap:10px}
+  .pbig .v{font-size:38px;font-weight:800;letter-spacing:-1.4px}
+  .pbig .u{font-size:11.5px;color:var(--muted)}
+  .spark{display:flex;align-items:flex-end;gap:2px;height:26px}
+  .spark i{flex:1;background:rgba(95,124,114,.35);border-radius:1px;min-height:3px}
+  .spark i.on{background:linear-gradient(180deg,var(--gold),var(--orange))}
+  .pnums{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}
+  .pnums div{display:flex;flex-direction:column;gap:2px}
+  .pnums b{font-size:15px;font-weight:700}
+  .pnums span{font-size:10.5px;color:var(--dim)}
+  .pnums b.neg{color:var(--red)}
+  .pnums b.pos{color:var(--teal2)}
+  .pcharthead{display:flex;justify-content:space-between;font-size:10.5px;color:var(--dim);margin-top:2px}
+  .pcharthead i{font-style:normal;color:var(--gold)}
+  svg.pchart{width:100%;height:132px;display:block}
+  .pnote{font-size:11.5px;color:var(--muted);line-height:1.65;margin:0}
+
+  footer.foot{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:22px;font-size:11px;color:var(--dim)}
+  footer.foot .who b{display:block;color:var(--ink);font-size:12.5px;font-weight:700}
+  footer.foot a{border-bottom:1px dotted var(--line);color:var(--muted)}
   .fade{animation:fade .45s ease both}
   @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-  .empty{padding:22px;text-align:center;color:var(--dim);font-size:12.5px}
-  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-  [dir="rtl"] .bar .pct{text-align:start}
+  .empty{padding:18px;text-align:center;color:var(--dim);font-size:12px}
+  .skel{opacity:.45;transition:.2s}
+  @media(max-width:700px){
+    .app{padding:14px 12px 22px}
+    .head .status{font-size:15px}
+    .mark{font-size:16px}
+    .gval{font-size:36px}
+  }
 </style>
 </head>
 <body>
-<div class="wrap">
+<div class="app">
   <header class="top">
     <div class="brand">
-      <span class="pulse" aria-hidden="true"></span>
-      <div>
-        <h1 id="t-title">Capital budget against spend</h1>
-        <p id="t-sub">NYC Open Data · Capital Projects Dashboard · budget and spend to date, as reported</p>
+      <div class="mark"><span id="mark1">NYC</span><span id="mark2">CAPITAL</span></div>
+      <div class="head">
+        <div class="crumb" id="crumb">الموازنة الرأسمالية · 2026</div>
+        <div class="status" id="statusLine">جارٍ التحميل…</div>
       </div>
     </div>
     <div class="tools">
-      <div class="seg" role="group" aria-label="Language">
+      <div class="pills" id="fyPills"></div>
+      <div class="pills" id="qPills"></div>
+      <label class="search"><input id="q" type="search" autocomplete="off" placeholder="ابحث في الشجرة"><span aria-hidden="true">⌕</span></label>
+      <button class="btn" id="reset" type="button">إعادة</button>
+      <a class="btn" id="export" href="/api/dash/powerbi/fact_capital_budget.csv">تصدير</a>
+      <div class="lang" role="group" aria-label="Language">
         <button id="lang-ar" type="button">عربي</button>
         <button id="lang-en" class="on" type="button">English</button>
       </div>
-      <a class="chip" href="/status" id="t-status">System status</a>
-      <a class="chip" href="/powerbi" id="t-pbi">Power BI data</a>
-      <a class="chip" href="/" id="t-home">Report</a>
     </div>
   </header>
 
-  <section class="filters" aria-label="Filters">
-    <div class="field"><label id="t-fy" for="fy">Fiscal year</label><select id="fy"></select></div>
-    <div class="field"><label id="t-q" for="q">Quarter</label><select id="q"></select></div>
-    <div class="field"><label id="t-boro" for="borough">Borough</label><select id="borough"></select></div>
-    <span class="asof" id="asof"></span>
-  </section>
+  <nav class="tabs" id="tabs" role="tablist">
+    <button type="button" data-tab="agency" class="on">الجهة</button>
+    <button type="button" data-tab="borough">الحي</button>
+    <button type="button" data-tab="category">الفئة</button>
+    <button type="button" data-tab="phase">المرحلة</button>
+  </nav>
 
   <main class="grid">
-    <section class="card kpis" id="kpis" aria-live="polite"></section>
-
     <section class="card gauge-card">
-      <h2 id="t-gauge">Spend against budget</h2>
-      <div class="gauge-wrap">
-        <svg viewBox="0 0 320 300" role="img" aria-labelledby="gauge-title">
-          <title id="gauge-title">Spend against budget</title>
+      <div class="gauge">
+        <svg viewBox="0 0 320 320" role="img" aria-labelledby="gtitle">
+          <title id="gtitle">Spend against budget target</title>
           <defs>
-            <linearGradient id="gArc" x1="0" y1="1" x2="1" y2="0">
-              <stop offset="0%" stop-color="#3b82f6"/><stop offset="55%" stop-color="#22d3ee"/><stop offset="100%" stop-color="#34d399"/>
+            <linearGradient id="seg" x1="0" y1="1" x2="1" y2="0">
+              <stop offset="0%" stop-color="#e07a3c"/><stop offset="60%" stop-color="#e8b978"/><stop offset="100%" stop-color="#f5dcb0"/>
             </linearGradient>
-            <filter id="gGlow" x="-30%" y="-30%" width="160%" height="160%">
-              <feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+            <radialGradient id="core" cx="50%" cy="45%" r="55%">
+              <stop offset="0%" stop-color="#123528"/><stop offset="100%" stop-color="#061711"/>
+            </radialGradient>
+            <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+              <feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
             </filter>
           </defs>
-          <path id="track" fill="none" stroke="#1b2740" stroke-width="18" stroke-linecap="round"/>
-          <path id="target" fill="none" stroke="#fbbf24" stroke-width="3" stroke-linecap="round" opacity=".85"/>
-          <path id="value" fill="none" stroke="url(#gArc)" stroke-width="18" stroke-linecap="round" filter="url(#gGlow)"/>
           <g id="ticks"></g>
-          <line id="needle" x1="160" y1="168" x2="160" y2="86" stroke="#e8eefc" stroke-width="2.5" stroke-linecap="round" opacity=".9"/>
-          <circle cx="160" cy="168" r="5.5" fill="#e8eefc"/>
+          <g id="segments"></g>
+          <circle cx="160" cy="160" r="86" fill="url(#core)" stroke="rgba(232,185,120,.18)"/>
         </svg>
         <div class="gauge-center">
-          <div class="gauge-value"><span id="gv">0</span><small>%</small></div>
-          <div class="gauge-label" id="t-gauge-label">of the total budget spent by the report date</div>
+          <div class="gval"><span id="gv">0</span>%</div>
+          <div class="gof" id="gof">من الهدف</div>
         </div>
       </div>
-      <div class="gauge-foot">
-        <span id="t-target-label">Target</span> <b>100%</b>
-        <span id="t-prev-label">Previous report</span> <b id="gprev">—</b>
+      <div class="gfoot">
+        <div class="amount" id="gAmount">—</div>
+        <div class="cap" id="gCap">—</div>
       </div>
     </section>
 
-    <section class="card drill-card">
-      <h2 id="t-drill">Drill-through</h2>
-      <div class="tabs" role="tablist">
-        <button type="button" class="on" data-by="borough" id="t-by-boro" role="tab">Borough</button>
-        <button type="button" data-by="category" id="t-by-cat" role="tab">Category</button>
-      </div>
-      <div class="bars" id="bars"></div>
-      <div class="legend">
-        <span><i style="background:linear-gradient(90deg,#3b82f6,#22d3ee)"></i><span id="t-legend-budget">Budget</span></span>
-        <span><i style="background:linear-gradient(90deg,#fbbf24,#34d399)"></i><span id="t-legend-spend">Spend</span></span>
-      </div>
+    <section class="card">
+      <div class="tree" id="tree"></div>
     </section>
 
-    <section class="card trend-card">
-      <h2 id="t-trend">Spend across reports</h2>
-      <svg id="trend" viewBox="0 0 620 130" preserveAspectRatio="none" style="width:100%;height:130px" role="img" aria-label="Spend share over reporting periods">
-        <defs><linearGradient id="tFill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="rgba(34,211,238,.35)"/><stop offset="100%" stop-color="rgba(34,211,238,0)"/>
-        </linearGradient></defs>
-        <path id="trend-area" fill="url(#tFill)" d=""/>
-        <path id="trend-line" fill="none" stroke="#22d3ee" stroke-width="2.5" stroke-linejoin="round" d=""/>
-        <g id="trend-dots"></g>
-      </svg>
-      <div class="axis" id="trend-axis"></div>
-    </section>
-
-    <section class="card phase-card">
-      <h2 id="t-phase">Project phases</h2>
-      <div class="bars" id="phaseBars"></div>
-    </section>
-
-    <section class="card table-card">
-      <h2 id="t-table">Table</h2>
-      <div class="tabs" role="tablist">
-        <button type="button" class="on" data-table="projects" id="t-tab-projects" role="tab">Largest project variances</button>
-        <button type="button" data-table="margin" id="t-tab-margin" role="tab">Category margin</button>
+    <aside class="card profile">
+      <div class="pcrumb" id="pCrumb">—</div>
+      <h2 class="ptitle" id="pTitle">—</h2>
+      <div class="pbig"><span class="v" id="pPct">0%</span><span class="u" id="pOf">of target</span></div>
+      <div class="spark" id="pSpark"></div>
+      <div class="pnums">
+        <div><b id="pActual">—</b><span id="lActual">Actual</span></div>
+        <div><b id="pTarget">—</b><span id="lTarget">Target</span></div>
+        <div><b id="pGap">—</b><span id="lGap">Gap</span></div>
+        <div><b id="pGrowth">—</b><span id="lGrowth">Growth</span></div>
       </div>
-      <div class="scroll"><table id="tbl"><thead></thead><tbody></tbody></table></div>
-    </section>
+      <div class="pcharthead"><span id="lPeriods">Period by period</span><span><i id="lGold">gold line is the target</i></span></div>
+      <svg class="pchart" id="pChart" viewBox="0 0 300 132" preserveAspectRatio="none" role="img" aria-label="Spend share per reporting period"></svg>
+      <p class="pnote" id="pNote">—</p>
+    </aside>
   </main>
 
-  <footer>
-    <span>Moamen Altanahy · <a href="https://data.cityofnewyork.us/City-Government/Capital-Projects-Dashboard-Citywide-Budget-and-Sc/gyhf-rsr3" target="_blank" rel="noopener" id="t-source">Source</a></span>
-    <span id="t-foot">Every figure on this page is read from the project's PostgreSQL database through its own API.</span>
+  <footer class="foot">
+    <div class="who"><b>Moamen Altanahy</b><span id="lRole">Capital budget analysis · NYC Open Data</span></div>
+    <div>
+      <a href="https://data.cityofnewyork.us/City-Government/Capital-Projects-Dashboard-Citywide-Budget-and-Sc/gyhf-rsr3" target="_blank" rel="noopener" id="lSource">المصدر</a>
+      · <a href="/powerbi" id="lPbi">بيانات Power BI</a>
+      · <a href="/status" id="lStatus">حالة النظام</a>
+      · <a href="/" id="lHome">التقرير</a>
+    </div>
   </footer>
 </div>
 
@@ -239,347 +246,326 @@ PAGE = r"""<!doctype html>
 (function(){
   "use strict";
   var LANG = "en";
-  var state = { fy:null, q:null, borough:"", by:"borough", table:"projects", meta:null, selected:null };
+  var S = { fy:null, q:null, tab:"agency", key:null, meta:null, rows:[], summary:null, trend:[], filter:"" };
 
   var T = {
-    ar: {
-      title:"الموازنة الرأسمالية مقابل المصروف",
-      sub:"بيانات نيويورك المفتوحة · لوحة المشروعات الرأسمالية · الموازنة والمصروف حتى تاريخ التقرير",
-      status:"حالة النظام", pbi:"بيانات Power BI", home:"التقرير",
-      fy:"السنة المالية", q:"الربع", boro:"الحي", all:"الكل",
-      gauge:"المصروف من الموازنة", gaugeLabel:"من الموازنة الكلية مصروف حتى تاريخ التقرير",
-      targetLabel:"الهدف", prevLabel:"التقرير السابق", drill:"التفصيل",
-      byBoro:"الأحياء", byCat:"الفئات", legendBudget:"الموازنة", legendSpend:"المصروف",
-      trend:"المصروف عبر التقارير", table:"الجدول", phase:"مراحل المشروعات",
-      tabProjects:"أكبر فروق المشروعات", tabMargin:"هامش الفئات",
-      kBudget:"الموازنة", kSpend:"المصروف", kRemaining:"المتبقي", kProjects:"المشروعات",
-      kOver:"تجاوزت الموازنة", kNotStarted:"لم يبدأ صرفها",
-      colProject:"المشروع", colAgency:"الجهة", colBoro:"الحي", colCat:"الفئة", colPhase:"المرحلة",
-      colBudget:"الموازنة", colSpend:"المصروف", colVar:"الفرق", colPct:"نسبة الصرف",
-      colShare:"الحصة", colCount:"عدد",
-      asOf:"حتى تقرير", asOfExact:"تقرير", noReport:"لا يوجد تقرير في هذا الربع؛ الأرقام من",
-      foot:"كل رقم في هذه الصفحة يقرأ من قاعدة بيانات PostgreSQL عبر واجهة البرمجة الخاصة بالمشروع.",
-      source:"المصدر", loading:"جارٍ التحميل…", empty:"لا توجد بيانات لهذا الاختيار.",
-      kpiFoot:"مشروعًا", pctBudget:"من الموازنة", spendDelta:"مقارنة بالتقرير السابق"
+    ar:{
+      mark1:"نيويورك", mark2:"رأسمالية",
+      crumb:"الموازنة الرأسمالية · المشروعات",
+      loading:"جارٍ التحميل…",
+      behind:"متأخر عن الهدف بـ", ahead:"متجاوز الهدف بـ", onTarget:"مطابق للهدف",
+      ofTarget:"من الهدف", spent:"المصروف حتى تاريخ التقرير",
+      whole:"المجموع الكلي", search:"ابحث في الشجرة", reset:"إعادة", export:"تصدير",
+      tabAgency:"الجهة", tabBorough:"الحي", tabCategory:"الفئة", tabPhase:"المرحلة",
+      actual:"المصروف", target:"الموازنة", gap:"الفرق", growth:"التغير عن التقرير السابق",
+      periods:"الفترة بالفترة", gold:"الخط الذهبي هو الهدف",
+      note:"{name}: {pct}% من الموازنة. أفضل تقرير هو {best} بنسبة {bestpct}%.",
+      noData:"لا توجد بيانات لهذا الاختيار.",
+      role:"تحليل الموازنة الرأسمالية · بيانات نيويورك المفتوحة",
+      source:"المصدر", pbi:"بيانات Power BI", status:"حالة النظام", home:"التقرير",
+      projects:"مشروعًا", all:"الكل", other:"أخرى"
     },
-    en: {
-      title:"Capital budget against spend",
-      sub:"NYC Open Data · Capital Projects Dashboard · budget and spend to date, as reported",
-      status:"System status", pbi:"Power BI data", home:"Report",
-      fy:"Fiscal year", q:"Quarter", boro:"Borough", all:"All",
-      gauge:"Spend against budget", gaugeLabel:"of the total budget spent by the report date",
-      targetLabel:"Target", prevLabel:"Previous report", drill:"Drill-through",
-      byBoro:"Borough", byCat:"Category", legendBudget:"Budget", legendSpend:"Spend",
-      trend:"Spend across reports", table:"Table", phase:"Project phases",
-      tabProjects:"Largest project variances", tabMargin:"Category margin",
-      kBudget:"Budget", kSpend:"Spent", kRemaining:"Remaining", kProjects:"Projects",
-      kOver:"Over budget", kNotStarted:"Not started",
-      colProject:"Project", colAgency:"Agency", colBoro:"Borough", colCat:"Category", colPhase:"Phase",
-      colBudget:"Budget", colSpend:"Spent", colVar:"Variance", colPct:"Spent %",
-      colShare:"Share", colCount:"Count",
-      asOf:"as of report", asOfExact:"report", noReport:"No report in this quarter; figures are from",
-      foot:"Every figure on this page is read from the project's PostgreSQL database through its own API.",
-      source:"Source", loading:"Loading…", empty:"No data for this selection.",
-      kpiFoot:"projects", pctBudget:"of budget", spendDelta:"vs previous report"
+    en:{
+      mark1:"NYC", mark2:"CAPITAL",
+      crumb:"Capital budget · projects",
+      loading:"Loading…",
+      behind:"Behind target by", ahead:"Ahead of target by", onTarget:"On target",
+      ofTarget:"of target", spent:"Spent to date",
+      whole:"Whole company", search:"Search the tree", reset:"Reset", export:"Export",
+      tabAgency:"Agency", tabBorough:"Borough", tabCategory:"Category", tabPhase:"Phase",
+      actual:"Actual", target:"Target", gap:"Gap", growth:"Change on last report",
+      periods:"Period by period", gold:"gold line is the target",
+      note:"{name}: {pct}% of the budget. Best report is {best} at {bestpct}%.",
+      noData:"No data for this selection.",
+      role:"Capital budget analysis · NYC Open Data",
+      source:"Source", pbi:"Power BI data", status:"System status", home:"Report",
+      projects:"projects", all:"All", other:"Other"
     }
   };
   function t(k){ return (T[LANG] && T[LANG][k]) || k; }
-
-  var el = function(id){ return document.getElementById(id); };
+  function el(id){ return document.getElementById(id); }
   function money(v){
-    if (v === null || v === undefined) return "—";
-    var abs = Math.abs(v);
-    if (abs >= 1e9) return "$" + (v/1e9).toFixed(abs >= 1e10 ? 1 : 2) + "B";
-    if (abs >= 1e6) return "$" + (v/1e6).toFixed(abs >= 1e7 ? 0 : 1) + "M";
-    if (abs >= 1e3) return "$" + (v/1e3).toFixed(0) + "K";
-    return "$" + v.toFixed(0);
+    if(v===null||v===undefined) return "—";
+    var a=Math.abs(v), s=v<0?"-":"";
+    if(a>=1e9) return s+"$"+(a/1e9).toFixed(a>=1e10?1:2)+"B";
+    if(a>=1e6) return s+"$"+(a/1e6).toFixed(a>=1e7?0:1)+"M";
+    if(a>=1e3) return s+"$"+(a/1e3).toFixed(0)+"K";
+    return s+"$"+a.toFixed(0);
   }
-  function pct(v){ return (v===null||v===undefined) ? "—" : (Math.round(v*10)/10) + "%"; }
-  // Latin digits in both languages: Arabic-Indic digits next to "$160.1B" read as two systems
-  function num(v){ return (v||0).toLocaleString("en-US"); }
-  function esc(s){ return String(s===null||s===undefined?"":s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+  function pct(v){ return (v===null||v===undefined)?"—":(Math.round(v*10)/10)+"%"; }
+  function esc(s){ return String(s===null||s===undefined?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
+  function get(u){ return fetch(u,{headers:{accept:"application/json"}}).then(function(r){ if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); }); }
 
-  function get(url){
-    return fetch(url, {headers:{"accept":"application/json"}}).then(function(r){
-      if(!r.ok) throw new Error("HTTP " + r.status);
-      return r.json();
-    });
-  }
-
-  // ---------- gauge geometry: a 250-degree arc from lower-left to lower-right
-  var START = 215, SWEEP = 290, CX = 160, CY = 168, R = 118;
-  function polar(deg){
-    var rad = (deg - 90) * Math.PI / 180;
-    return [CX + R * Math.cos(rad), CY + R * Math.sin(rad)];
-  }
-  function arcPath(fromDeg, toDeg){
-    var a = polar(fromDeg), b = polar(toDeg);
-    var large = Math.abs(toDeg - fromDeg) > 180 ? 1 : 0;
-    return "M" + a[0].toFixed(2) + " " + a[1].toFixed(2) + " A" + R + " " + R + " 0 " + large + " 1 " + b[0].toFixed(2) + " " + b[1].toFixed(2);
-  }
-  var gaugeReady = false;
-  function drawGauge(value){
-    if(!gaugeReady){
-      el("track").setAttribute("d", arcPath(START, START + SWEEP));
-      el("target").setAttribute("d", arcPath(START + SWEEP - 2, START + SWEEP));
-      var ticks = el("ticks"), html = "";
-      for (var i = 0; i <= 10; i++){
-        var deg = START + SWEEP * (i/10), p1 = polar(deg), p2 = polar(deg);
-        var inner = [CX + (R-16) * Math.cos((deg-90)*Math.PI/180), CY + (R-16) * Math.sin((deg-90)*Math.PI/180)];
-        html += '<line x1="'+inner[0].toFixed(1)+'" y1="'+inner[1].toFixed(1)+'" x2="'+p2[0].toFixed(1)+'" y2="'+p2[1].toFixed(1)+'" stroke="#2a3a5c" stroke-width="1.5"/>';
-      }
-      ticks.innerHTML = html;
-      gaugeReady = true;
+  // ---------- gauge: a segmented ring with a tick ring, no needle
+  var SEGMENTS = 40, RING_R = 124, TICK_R = 152, SEG_R = 112;
+  var gaugeBuilt = false;
+  function buildGauge(){
+    if(gaugeBuilt) return;
+    var ticks="", segs="";
+    for(var i=0;i<72;i++){
+      var deg=i*5, rad=(deg-90)*Math.PI/180;
+      var x1=160+TICK_R*Math.cos(rad), y1=160+TICK_R*Math.sin(rad);
+      var x2=160+(TICK_R-7)*Math.cos(rad), y2=160+(TICK_R-7)*Math.sin(rad);
+      ticks+='<line x1="'+x1.toFixed(1)+'" y1="'+y1.toFixed(1)+'" x2="'+x2.toFixed(1)+'" y2="'+y2.toFixed(1)+'" stroke="rgba(139,167,157,.28)" stroke-width="1"/>';
     }
+    for(var s=0;s<SEGMENTS;s++){
+      var a0=-90+ s*(360/SEGMENTS) + 1.5, a1=-90 + (s+1)*(360/SEGMENTS) - 1.5;
+      var p0=[160+SEG_R*Math.cos(a0*Math.PI/180),160+SEG_R*Math.sin(a0*Math.PI/180)];
+      var p1=[160+SEG_R*Math.cos(a1*Math.PI/180),160+SEG_R*Math.sin(a1*Math.PI/180)];
+      segs+='<path class="seg" data-i="'+s+'" d="M'+p0[0].toFixed(2)+' '+p0[1].toFixed(2)+' A'+SEG_R+' '+SEG_R+' 0 0 1 '+p1[0].toFixed(2)+' '+p1[1].toFixed(2)+'" stroke="rgba(120,150,138,.16)" stroke-width="20" fill="none" stroke-linecap="butt"/>';
+    }
+    el("ticks").innerHTML = ticks;
+    el("segments").innerHTML = segs;
+    gaugeBuilt = true;
+  }
+  function drawGauge(value){
+    buildGauge();
     var v = Math.max(0, Math.min(value, 100));
-    el("value").setAttribute("d", arcPath(START, START + Math.max(SWEEP * v/100, 0.4)));
-    el("needle").setAttribute("transform", "rotate(" + (START + SWEEP * v/100) + " " + CX + " " + CY + ")");
+    var on = Math.round(SEGMENTS * v / 100);
+    var segs = el("segments").querySelectorAll(".seg");
+    for(var i=0;i<segs.length;i++){
+      var lit = i < on;
+      segs[i].setAttribute("stroke", lit ? "url(#seg)" : "rgba(120,150,138,.16)");
+      segs[i].style.transition = "stroke .3s ease";
+      segs[i].style.transitionDelay = (i*5)+"ms";
+    }
     countTo(el("gv"), v, 1);
   }
-
-  var countTimers = {};
-  function countTo(node, target, decimals){
+  var timers = {};
+  function countTo(node, target, dec){
     if(!node) return;
-    var key = node.id || Math.random();
-    if(countTimers[key]) cancelAnimationFrame(countTimers[key]);
-    var start = parseFloat((node.dataset.value||"0")) || 0, t0 = performance.now(), dur = 700;
+    var k = node.id;
+    if(timers[k]) cancelAnimationFrame(timers[k]);
+    var start = parseFloat(node.dataset.v||"0")||0, t0=performance.now();
     function step(now){
-      var p = Math.min((now - t0)/dur, 1), e = 1 - Math.pow(1-p, 3);
-      var val = start + (target - start) * e;
-      node.textContent = val.toFixed(decimals);
-      if(p < 1) countTimers[key] = requestAnimationFrame(step);
-      else node.dataset.value = String(target);
+      var p=Math.min((now-t0)/700,1), e=1-Math.pow(1-p,3), val=start+(target-start)*e;
+      node.textContent=val.toFixed(dec);
+      if(p<1) timers[k]=requestAnimationFrame(step); else node.dataset.v=String(target);
     }
-    countTimers[key] = requestAnimationFrame(step);
+    timers[k]=requestAnimationFrame(step);
   }
 
-  function kpiCard(k, v, s, cls){
-    return '<div class="kpi '+(cls||'')+'"><div class="k">'+esc(k)+'</div><div class="v">'+v+'</div><div class="s">'+esc(s||'')+'</div></div>';
-  }
-
-  function renderKpis(s){
-    var h = "";
-    h += kpiCard(t("kBudget"), money(s.budget), num(s.projects) + " " + t("kpiFoot"));
-    h += kpiCard(t("kSpend"), money(s.spend), pct(s.spend_pct) + " " + t("pctBudget"), "accent");
-    h += kpiCard(t("kRemaining"), money(s.remaining), pct(100 - s.spend_pct) + " " + t("pctBudget"));
-    h += kpiCard(t("kOver"), num(s.over_budget), t("kpiFoot"), s.over_budget ? "bad" : "good");
-    h += kpiCard(t("kNotStarted"), num(s.not_started), t("kpiFoot"), s.not_started ? "warn" : "good");
-    h += kpiCard(t("kProjects"), num(s.projects), t("kpiFoot"), "good");
-    el("kpis").innerHTML = h;
-    el("kpis").classList.remove("fade"); void el("kpis").offsetWidth; el("kpis").classList.add("fade");
-  }
-
-  function renderBars(rows, target, dimension){
-    var node = el(target || "bars");
-    if(!rows || !rows.length){ node.innerHTML = '<div class="empty">'+esc(t("empty"))+'</div>'; return; }
-    var max = Math.max.apply(null, rows.map(function(r){ return r.budget; }).concat([1]));
-    var html = rows.map(function(r){
-      var w = Math.max(r.budget/max*100, 1.5), sw = Math.min(r.spend/max*100, 100);
-      var sel = "";
-      if(dimension === "borough" && state.borough === r.key) sel = " sel";
-      if(dimension === "category" && state.selected && state.selected.key === r.key) sel = " sel";
-      var label = LANG === "ar" ? r.label_ar : r.label_en;
-      var clickable = r.key !== "__other__";
-      return '<div class="bar'+sel+(clickable?"":" static")+'" data-key="'+esc(r.key)+'" title="'+esc(label)+' — '+money(r.budget)+' / '+money(r.spend)+'">'+
-        '<span class="name">'+esc(label)+'</span>'+
-        '<span class="track"><span class="fill" style="width:'+w.toFixed(2)+'%"></span><span class="spend" style="width:'+sw.toFixed(2)+'%"></span></span>'+
-        '<span class="pct">'+pct(r.spend_pct)+'</span></div>';
+  // ---------- tree
+  function renderTree(rows){
+    var total = S.summary ? S.summary.kpis : null;
+    var head = '<button type="button" class="node'+(S.key?"":" sel")+'" data-key="">'+
+      '<span class="nlabel">'+esc(t("whole"))+'</span>'+
+      '<span class="npct">'+pct(total?total.spend_pct:0)+'</span>'+
+      '<span class="nval">'+money(total?total.spend:0)+'</span>'+
+      '<span class="nbar"><i style="width:'+Math.min(total?total.spend_pct:0,100)+'%"></i></span>'+
+      '<span class="chip">'+esc(t("whole"))+'<b>'+money(total?total.spend:0)+' · '+pct(total?total.spend_pct:0)+'</b></span>'+
+      '</button>';
+    var list = rows.filter(function(r){
+      if(!S.filter) return true;
+      var n = (LANG==="ar" ? r.label_ar : r.label_en).toLowerCase();
+      return n.indexOf(S.filter.toLowerCase()) >= 0;
+    });
+    var body = list.map(function(r){
+      var sel = S.key === r.key ? " sel" : "";
+      var over = r.spend_pct > 100 ? " over" : "";
+      var label = LANG==="ar" ? r.label_ar : r.label_en;
+      return '<button type="button" class="node'+sel+over+'" data-key="'+esc(r.key)+'">'+
+        '<span class="nlabel">'+esc(label)+'</span>'+
+        '<span class="npct">'+pct(r.spend_pct)+'</span>'+
+        '<span class="nval">'+money(r.spend)+'</span>'+
+        '<span class="nbar"><i style="width:'+Math.min(r.spend_pct,100)+'%"></i></span>'+
+        '<span class="chip">'+esc(label)+'<b>'+money(r.spend)+' · '+pct(r.spend_pct)+'</b></span>'+
+        '</button>';
     }).join("");
-    node.innerHTML = html;
-    if(!dimension) return;
-    Array.prototype.forEach.call(node.querySelectorAll(".bar"), function(row){
-      row.addEventListener("click", function(){
-        var key = row.getAttribute("data-key");
-        if(key === "__other__") return;
-        if(dimension === "borough"){
-          // drilling a borough filters the whole page and moves the panel to the categories
-          // inside it, which is what a drill-through is for
-          state.borough = (state.borough === key) ? "" : key;
-          el("borough").value = state.borough;
-          state.selected = null;
-          state.by = "category";
-          Array.prototype.forEach.call(document.querySelectorAll("[data-by]"), function(b){
-            b.classList.toggle("on", b.getAttribute("data-by") === "category");
-          });
-        } else {
-          state.selected = (state.selected && state.selected.key === key) ? null : {key:key, by:dimension};
-        }
+    el("tree").innerHTML = head + (body || '<div class="empty">'+esc(t("noData"))+'</div>');
+    Array.prototype.forEach.call(el("tree").querySelectorAll(".node"), function(node){
+      node.addEventListener("click", function(){
+        var k = node.getAttribute("data-key") || "";
+        S.key = (S.key === k) ? null : (k || null);
         refresh(true);
       });
     });
   }
 
-  function renderTrend(rows){
-    if(!rows.length) return;
-    var max = Math.max.apply(null, rows.map(function(r){ return r.spend_pct; }).concat([1]));
-    var W = 620, H = 130, pad = 10;
-    var pts = rows.map(function(r,i){
-      var x = pad + (W - pad*2) * (rows.length === 1 ? 0.5 : i/(rows.length-1));
-      var y = H - pad - (H - pad*2) * (r.spend_pct/max);
-      return [x,y];
+  // ---------- profile
+  function renderProfile(){
+    var k = S.summary ? S.summary.kpis : {budget:0, spend:0, spend_pct:0, remaining:0, projects:0};
+    var row = S.key ? S.rows.filter(function(r){ return r.key === S.key; })[0] : null;
+    var cur = row || {label_en:t("whole"), label_ar:t("whole"), budget:k.budget, spend:k.spend, spend_pct:k.spend_pct, projects:k.projects};
+    var name = LANG==="ar" ? cur.label_ar : cur.label_en;
+    var label = S.summary ? S.summary.period_label : "";
+    el("pCrumb").textContent = name + " · " + label;
+    el("pTitle").textContent = t("spent");
+    el("pPct").textContent = pct(cur.spend_pct);
+    el("pOf").textContent = t("ofTarget");
+    el("pActual").textContent = money(cur.spend);
+    el("pTarget").textContent = money(cur.budget);
+    var gap = cur.spend - cur.budget;
+    el("pGap").textContent = money(gap);
+    el("pGap").className = gap > 0 ? "neg" : "pos";
+
+    var trend = S.trend || [];
+    var prev = trend.length > 1 ? trend[trend.length-2] : null;
+    var last = trend.length ? trend[trend.length-1] : null;
+    var growth = (prev && last) ? (last.spend_pct - prev.spend_pct) : null;
+    el("pGrowth").textContent = growth===null ? "—" : (growth>=0?"+":"") + growth.toFixed(1) + "pp";
+    el("pGrowth").className = growth===null ? "" : (growth>=0 ? "pos" : "neg");
+
+    // the sparkline: one tick per report, filled up to the current one
+    var maxPct = Math.max.apply(null, trend.map(function(r){return r.spend_pct;}).concat([1]));
+    el("pSpark").innerHTML = trend.map(function(r,i){
+      var h = Math.max(3, Math.round(26 * (r.spend_pct / maxPct)));
+      var on = i === trend.length-1 ? " on" : "";
+      return '<i class="'+on.trim()+'" style="height:'+h+'px"></i>';
+    }).join("");
+
+    drawChart(trend);
+    var best = trend.slice().sort(function(a,b){ return b.spend_pct - a.spend_pct; })[0];
+    el("pNote").textContent = t("note").replace("{name}", name).replace("{pct}", pct(cur.spend_pct).replace("%",""))
+      .replace("{best}", best ? best.period : "—").replace("{bestpct}", best ? pct(best.spend_pct).replace("%","") : "—");
+  }
+
+  function drawChart(trend){
+    var W=300, H=132, pad=8, base=H-16, top=10;
+    var n = Math.max(trend.length,1);
+    var bw = Math.min(20, (W - pad*2) / n * 0.66);
+    var step = (W - pad*2) / n;
+    var parts = [];
+    // the target line: 100% of the budget for each report
+    var yTarget = top + (base-top) * (1 - 100/100);
+    parts.push('<line x1="'+pad+'" y1="'+yTarget.toFixed(1)+'" x2="'+(W-pad)+'" y2="'+yTarget.toFixed(1)+'" stroke="rgba(232,185,120,.55)" stroke-width="1" stroke-dasharray="4 4"/>');
+    trend.forEach(function(r,i){
+      var h = Math.max(2, (base-top) * Math.min(r.spend_pct,100)/100);
+      var x = pad + step*i + (step-bw)/2;
+      var lit = i === trend.length-1;
+      parts.push('<rect x="'+x.toFixed(1)+'" y="'+(base-h).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+h.toFixed(1)+'" rx="2" fill="'+(lit?"url(#seg)":"rgba(47,158,143,.65)")+'"/>');
+      var lab = r.period.slice(4) + "/" + r.period.slice(2,4);
+      parts.push('<text x="'+(x+bw/2).toFixed(1)+'" y="'+(H-3)+'" text-anchor="middle" font-size="7" fill="#5f7c72">'+lab+'</text>');
     });
-    var line = pts.map(function(p,i){ return (i? "L":"M") + p[0].toFixed(1) + " " + p[1].toFixed(1); }).join(" ");
-    var area = line + " L" + pts[pts.length-1][0].toFixed(1) + " " + (H-pad) + " L" + pts[0][0].toFixed(1) + " " + (H-pad) + " Z";
-    el("trend-line").setAttribute("d", line);
-    el("trend-area").setAttribute("d", area);
-    var len = el("trend-line").getTotalLength ? el("trend-line").getTotalLength() : 1000;
-    el("trend-line").style.strokeDasharray = len; el("trend-line").style.strokeDashoffset = len;
-    el("trend-line").style.transition = "stroke-dashoffset 1s ease";
-    requestAnimationFrame(function(){ el("trend-line").style.strokeDashoffset = 0; });
-    el("trend-axis").innerHTML = rows.map(function(r){
-      return "<span>" + esc(r.period) + "</span>";
-    }).join("");
-    el("trend-dots").innerHTML = pts.map(function(p,i){
-      var last = i === pts.length-1;
-      return '<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="'+(last?4:2.6)+'" fill="'+(last?"#22d3ee":"#3b82f6")+'" opacity="'+(last?1:.75)+'"/>';
-    }).join("");
+    el("pChart").innerHTML = parts.join("");
   }
 
-  function renderTable(kind, rows){
-    var head, body;
-    if(kind === "margin"){
-      head = [t("colCat"), t("colBudget"), t("colSpend"), t("colVar"), t("colPct"), t("colShare")];
-      body = rows.map(function(r){
-        return "<tr><td>"+esc(LANG==="ar"?r.label_ar:r.label_en)+"</td>"+
-          '<td class="num">'+money(r.budget)+"</td>"+
-          '<td class="num">'+money(r.spend)+"</td>"+
-          '<td class="num">'+money(r.variance)+"</td>"+
-          '<td class="num">'+badge(r.spend_pct)+"</td>"+
-          '<td class="num">'+pct(r.share_pct)+"</td></tr>";
-      }).join("");
-    } else {
-      head = [t("colProject"), t("colAgency"), t("colBoro"), t("colPhase"), t("colBudget"), t("colSpend"), t("colVar"), t("colPct")];
-      body = rows.map(function(r){
-        return "<tr><td>"+esc(r.project_name || r.fms_id)+"</td>"+
-          "<td>"+esc(r.agency)+"</td>"+
-          "<td>"+esc(LANG==="ar"?r.borough_ar:r.borough)+"</td>"+
-          "<td>"+esc(r.phase)+"</td>"+
-          '<td class="num">'+money(r.budget)+"</td>"+
-          '<td class="num">'+money(r.spend)+"</td>"+
-          '<td class="num">'+money(r.variance)+"</td>"+
-          '<td class="num">'+badge(r.spend_pct)+"</td></tr>";
-      }).join("");
-    }
-    el("tbl").querySelector("thead").innerHTML = "<tr>" + head.map(function(h){ return "<th>"+esc(h)+"</th>"; }).join("") + "</tr>";
-    el("tbl").querySelector("tbody").innerHTML = body || '<tr><td colspan="'+head.length+'"><div class="empty">'+esc(t("empty"))+"</div></td></tr>";
-    var card = el("tbl").closest(".table-card");
-    card.classList.remove("fade"); void card.offsetWidth; card.classList.add("fade");
-  }
-
-  function badge(p){
-    var cls = p > 100 ? "t-over" : (p >= 60 ? "t-ok" : (p >= 25 ? "t-mid" : "t-low"));
-    return '<span class="tag '+cls+'">'+pct(p)+"</span>";
+  function renderStatus(){
+    var k = S.summary ? S.summary.kpis : null;
+    if(!k) return;
+    var gap = k.budget - k.spend;
+    var line;
+    if(Math.abs(gap) < 1) line = t("onTarget");
+    else line = (gap > 0 ? t("behind") : t("ahead")) + ' <b>' + money(Math.abs(gap)) + '</b>';
+    el("statusLine").innerHTML = line;
+    var row = S.key ? S.rows.filter(function(r){ return r.key === S.key; })[0] : null;
+    var name = row ? (LANG==="ar" ? row.label_ar : row.label_en) : t("whole");
+    el("crumb").textContent = t("crumb") + " · " + name + " · " + (S.summary ? S.summary.period_label : "");
+    el("gAmount").textContent = money(k.spend);
+    el("gCap").textContent = t("spent") + " · " + (S.summary ? S.summary.period_label : "");
   }
 
   function query(){
     var p = [];
-    if(state.fy) p.push("fy=" + state.fy);
-    if(state.q) p.push("q=" + state.q);
-    if(state.borough) p.push("borough=" + encodeURIComponent(state.borough));
-    if(state.selected && state.selected.by === "category") p.push("category=" + encodeURIComponent(state.selected.key));
-    return p.length ? "?" + p.join("&") : "";
+    if(S.fy) p.push("fy="+S.fy);
+    if(S.q) p.push("q="+S.q);
+    if(S.key) p.push(S.tab+"="+encodeURIComponent(S.key));
+    return p.length ? "?"+p.join("&") : "";
   }
 
   function refresh(animate){
-    var q = query();
-    var card = el("kpis");
-    if(animate){ card.classList.add("loading"); }
+    var qs = query();
+    if(animate) el("tree").classList.add("skel");
     Promise.all([
-      get("/api/dash/summary" + q),
-      get("/api/dash/breakdown" + q + (q ? "&" : "?") + "by=" + state.by),
-      get("/api/dash/trend" + q),
-      get("/api/dash/" + (state.table === "margin" ? "margin" : "projects") + q),
-      get("/api/dash/breakdown" + q + (q ? "&" : "?") + "by=phase&limit=7")
+      get("/api/dash/summary"+qs),
+      get("/api/dash/breakdown"+qs+(qs?"&":"?")+"by="+S.tab+"&limit=9"),
+      get("/api/dash/trend"+qs)
     ]).then(function(res){
-      var s = res[0], bars = res[1], trend = res[2], table = res[3];
-      renderKpis(s.kpis);
-      drawGauge(s.kpis.spend_pct);
-      el("gprev").textContent = s.previous && s.previous.spend_pct !== null && s.previous.spend_pct !== undefined
-        ? pct(s.previous.spend_pct) + " · " + (s.previous.period || "") : "—";
-      renderBars(bars.rows, "bars", state.by);
-      renderBars(res[4].rows, "phaseBars", null);
-      renderTrend(trend.rows);
-      renderTable(state.table, table.rows);
-      var asof = el("asof");
-      var label = s.period_label || s.period;
-      asof.innerHTML = (s.exact === false ? esc(t("noReport")) + " " : esc(t("asOf")) + " ") + "<b>" + esc(label) + "</b>";
-      card.classList.remove("loading");
+      S.summary = res[0]; S.rows = res[1].rows; S.trend = res[2].rows;
+      renderStatus();
+      drawGauge(S.summary.kpis.spend_pct);
+      renderTree(S.rows);
+      renderProfile();
+      el("tree").classList.remove("skel");
     }).catch(function(err){
-      card.classList.remove("loading");
-      el("bars").innerHTML = '<div class="empty">' + esc(err.message) + "</div>";
+      el("tree").classList.remove("skel");
+      el("statusLine").textContent = err.message;
     });
   }
 
-  function fillSelects(meta){
-    var fy = el("fy"), q = el("q"), b = el("borough");
-    fy.innerHTML = meta.years.map(function(y){ return '<option value="'+y+'">'+y+"</option>"; }).join("");
-    q.innerHTML = '<option value="">'+esc(t("all"))+"</option>" + meta.quarters.map(function(x){ return '<option value="'+x+'">Q'+x+"</option>"; }).join("");
-    b.innerHTML = '<option value="">'+esc(t("all"))+"</option>" + meta.boroughs.map(function(x){ return '<option value="'+esc(x.key)+'">'+esc(LANG==="ar"?x.ar:x.key)+"</option>"; }).join("");
-    var latest = meta.periods[meta.periods.length-1];
-    fy.value = String(latest.fiscal_year);
-    q.value = String(latest.fiscal_quarter);
-    state.fy = latest.fiscal_year; state.q = latest.fiscal_quarter;
+  function buildPills(meta){
+    var years = meta.years.filter(function(y){ return y >= 2025; });
+    el("fyPills").innerHTML = years.map(function(y){
+      return '<button type="button" data-fy="'+y+'" class="'+(y===S.fy?"on":"")+'">'+y+'</button>';
+    }).join("");
+    Array.prototype.forEach.call(el("fyPills").querySelectorAll("button"), function(b){
+      b.addEventListener("click", function(){
+        S.fy = parseInt(b.getAttribute("data-fy"),10); S.key = null;
+        buildPills(S.meta); refresh(true);
+      });
+    });
+    var qs = ["", "1","2","3","4"];
+    el("qPills").innerHTML = qs.map(function(x){
+      var label = x === "" ? t("all") : "Q"+x;
+      var on = (S.q === null && x === "") || String(S.q) === x;
+      return '<button type="button" data-q="'+x+'" class="'+(on?"on":"")+'">'+label+'</button>';
+    }).join("");
+    Array.prototype.forEach.call(el("qPills").querySelectorAll("button"), function(b){
+      b.addEventListener("click", function(){
+        var v = b.getAttribute("data-q");
+        S.q = v === "" ? null : parseInt(v,10); S.key = null;
+        buildPills(S.meta); refresh(true);
+      });
+    });
   }
 
   function applyLang(){
     document.documentElement.lang = LANG;
     document.documentElement.dir = LANG === "ar" ? "rtl" : "ltr";
-    el("t-title").textContent = t("title");
-    el("t-sub").textContent = t("sub");
-    el("t-status").textContent = t("status");
-    el("t-pbi").textContent = t("pbi");
-    el("t-home").textContent = t("home");
-    el("t-fy").textContent = t("fy");
-    el("t-q").textContent = t("q");
-    el("t-boro").textContent = t("boro");
-    el("t-gauge").textContent = t("gauge");
-    el("t-gauge-label").textContent = t("gaugeLabel");
-    el("t-target-label").textContent = t("targetLabel");
-    el("t-prev-label").textContent = t("prevLabel");
-    el("t-drill").textContent = t("drill");
-    el("t-by-boro").textContent = t("byBoro");
-    el("t-by-cat").textContent = t("byCat");
-    el("t-legend-budget").textContent = t("legendBudget");
-    el("t-legend-spend").textContent = t("legendSpend");
-    el("t-trend").textContent = t("trend");
-    el("t-phase").textContent = t("phase");
-    el("t-table").textContent = t("table");
-    el("t-tab-projects").textContent = t("tabProjects");
-    el("t-tab-margin").textContent = t("tabMargin");
-    el("t-source").textContent = t("source");
-    el("t-foot").textContent = t("foot");
-    el("lang-ar").classList.toggle("on", LANG === "ar");
-    el("lang-en").classList.toggle("on", LANG === "en");
-    if(state.meta) fillSelects(state.meta);
-    refresh(true);
+    el("mark1").textContent = t("mark1");
+    el("mark2").textContent = t("mark2");
+    el("gof").textContent = t("ofTarget");
+    el("pOf").textContent = t("ofTarget");
+    el("lActual").textContent = t("actual");
+    el("lTarget").textContent = t("target");
+    el("lGap").textContent = t("gap");
+    el("lGrowth").textContent = t("growth");
+    el("lPeriods").textContent = t("periods");
+    el("lGold").textContent = t("gold");
+    el("lRole").textContent = t("role");
+    el("lSource").textContent = t("source");
+    el("lPbi").textContent = t("pbi");
+    el("lStatus").textContent = t("status");
+    el("lHome").textContent = t("home");
+    el("q").placeholder = t("search");
+    el("reset").textContent = t("reset");
+    el("export").textContent = t("export");
+    var labels = {agency:"tabAgency", borough:"tabBorough", category:"tabCategory", phase:"tabPhase"};
+    Array.prototype.forEach.call(document.querySelectorAll("#tabs button"), function(b){
+      b.textContent = t(labels[b.getAttribute("data-tab")]);
+    });
+    el("lang-ar").classList.toggle("on", LANG==="ar");
+    el("lang-en").classList.toggle("on", LANG==="en");
+    if(S.meta) buildPills(S.meta);
+    if(S.summary){ renderStatus(); renderTree(S.rows); renderProfile(); }
   }
 
   el("lang-ar").addEventListener("click", function(){ if(LANG!=="ar"){ LANG="ar"; applyLang(); } });
   el("lang-en").addEventListener("click", function(){ if(LANG!=="en"){ LANG="en"; applyLang(); } });
-  el("fy").addEventListener("change", function(){ state.fy = this.value ? parseInt(this.value,10) : null; refresh(true); });
-  el("q").addEventListener("change", function(){ state.q = this.value ? parseInt(this.value,10) : null; refresh(true); });
-  el("borough").addEventListener("change", function(){ state.borough = this.value; state.selected = null; refresh(true); });
-  Array.prototype.forEach.call(document.querySelectorAll("[data-by]"), function(btn){
-    btn.addEventListener("click", function(){
-      state.by = btn.getAttribute("data-by"); state.selected = null;
-      Array.prototype.forEach.call(document.querySelectorAll("[data-by]"), function(b){ b.classList.toggle("on", b === btn); });
+  Array.prototype.forEach.call(document.querySelectorAll("#tabs button"), function(b){
+    b.addEventListener("click", function(){
+      S.tab = b.getAttribute("data-tab"); S.key = null;
+      Array.prototype.forEach.call(document.querySelectorAll("#tabs button"), function(x){ x.classList.toggle("on", x===b); });
       refresh(true);
     });
   });
-  Array.prototype.forEach.call(document.querySelectorAll("[data-table]"), function(btn){
-    btn.addEventListener("click", function(){
-      state.table = btn.getAttribute("data-table");
-      Array.prototype.forEach.call(document.querySelectorAll("[data-table]"), function(b){ b.classList.toggle("on", b === btn); });
-      refresh(true);
-    });
+  el("q").addEventListener("input", function(){ S.filter = this.value.trim(); renderTree(S.rows); });
+  el("reset").addEventListener("click", function(){
+    S.key = null; S.filter = ""; el("q").value = "";
+    var latest = S.meta.periods[S.meta.periods.length-1];
+    S.fy = latest.fiscal_year; S.q = latest.fiscal_quarter;
+    buildPills(S.meta); refresh(true);
   });
 
   get("/api/dash/meta").then(function(meta){
-    state.meta = meta;
-    fillSelects(meta);
+    S.meta = meta;
+    var latest = meta.periods[meta.periods.length-1];
+    S.fy = latest.fiscal_year; S.q = latest.fiscal_quarter;
+    applyLang();
+    buildPills(meta);
     refresh(false);
   }).catch(function(err){
-    el("kpis").innerHTML = '<div class="empty">' + esc(err.message) + "</div>";
+    el("statusLine").textContent = err.message;
   });
 })();
 </script>
