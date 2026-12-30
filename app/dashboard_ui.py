@@ -146,10 +146,22 @@ PAGE = r"""<!doctype html>
   .empty{padding:18px;text-align:center;color:var(--dim);font-size:12px}
   .skel{opacity:.45;transition:.2s}
   @media(max-width:700px){
-    .app{padding:14px 12px 22px}
+    .app{padding:12px 10px 20px}
     .head .status{font-size:15px}
-    .mark{font-size:16px}
-    .gval{font-size:36px}
+    .head .crumb{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px}
+    .mark{font-size:15px;padding-inline-end:10px}
+    .brand{gap:10px}
+    .card{padding:12px}
+    .gauge{max-width:238px}
+    .gval{font-size:32px}
+    .gof{font-size:11px;margin-top:3px}
+    .gfoot .amount{font-size:17px}
+    .gfoot .cap{font-size:10.5px}
+    .node{padding:7px 10px}
+    .node .nval{font-size:15px}
+    .tree{max-height:330px;overflow:auto;-webkit-overflow-scrolling:touch}
+    .pbig .v{font-size:30px}
+    .pcharthead,.pnote{font-size:10px}
   }
 </style>
 </head>
