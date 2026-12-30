@@ -17,17 +17,18 @@ PAGE = r"""<!doctype html>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%2305100c' stroke='%23e8b978' stroke-width='3'/%3E%3C/svg%3E">
 <style>
   :root{
-    --bg:#04100c; --bg2:#061711; --panel:#0a1a15; --panel2:#0d2119; --line:#1a3a2e;
-    --ink:#eaf2ee; --muted:#8ba79d; --dim:#5f7c72;
-    --gold:#e8b978; --gold2:#f5dcb0; --orange:#e07a3c; --teal:#2f9e8f; --teal2:#43c2a8; --red:#e2725b;
+    /* sampled from the reference clip's own frames, not judged by eye */
+    --bg:#001419; --bg2:#002325; --panel:#001217; --panel2:#03292b; --card:#0f3635;
+    --line:rgba(54,155,131,.26); --ink:#ffffff; --muted:#837d65; --dim:#5f6f66;
+    --gold:#eccf75; --gold2:#f7e6ae; --orange:#f47c2d; --teal:#369b83; --teal2:#43c2a8; --red:#e2725b;
   }
   *{box-sizing:border-box}
   html,body{margin:0;padding:0}
   body{
     background:
-      radial-gradient(900px 520px at 12% 8%, rgba(47,158,143,.16), transparent 62%),
-      radial-gradient(800px 500px at 92% 90%, rgba(224,122,60,.10), transparent 60%),
-      radial-gradient(600px 400px at 70% 0%, rgba(232,185,120,.07), transparent 65%),
+      radial-gradient(900px 520px at 12% 8%, rgba(0,50,53,.85), transparent 62%),
+      radial-gradient(800px 500px at 92% 90%, rgba(0,45,48,.65), transparent 60%),
+      radial-gradient(600px 400px at 70% 0%, rgba(54,155,131,.10), transparent 65%),
       var(--bg);
     color:var(--ink);
     font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic",system-ui,-apple-system,sans-serif;
@@ -37,7 +38,7 @@ PAGE = r"""<!doctype html>
   }
   body:before{
     content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
-    background-image:radial-gradient(rgba(120,180,160,.10) 1px, transparent 1px);
+    background-image:radial-gradient(rgba(54,155,131,.10) 1px, transparent 1px);
     background-size:26px 26px;opacity:.5;
     mask-image:radial-gradient(70% 60% at 50% 40%, #000 30%, transparent 100%);
   }
@@ -45,23 +46,25 @@ PAGE = r"""<!doctype html>
   a{color:inherit;text-decoration:none}
 
   /* ---------- header ---------- */
-  header.top{display:flex;gap:18px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;margin-bottom:6px}
+  header.top{display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:4px}
+  @media(min-width:1080px){header.top{flex-wrap:nowrap}}
   .brand{display:flex;gap:16px;align-items:center}
   .mark{line-height:.95;font-weight:800;letter-spacing:.14em;font-size:19px;border-inline-end:1px solid rgba(232,185,120,.25);padding-inline-end:16px}
   .mark span{display:block}
   .mark span:first-child{color:var(--ink)}
   .mark span:last-child{color:var(--gold)}
-  .head .crumb{font-size:11.5px;color:var(--muted);margin-bottom:3px}
-  .head .status{font-size:19px;font-weight:700;letter-spacing:-.2px}
+  .head .crumb{font-size:11.5px;color:var(--muted);margin-bottom:3px;max-width:330px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .head .status{font-size:19px;font-weight:700;letter-spacing:-.2px;white-space:nowrap}
   .head .status b{color:var(--gold)}
-  .tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .tools{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  @media(min-width:1080px){.tools{flex-wrap:nowrap}}
   .pills{display:inline-flex;background:rgba(10,26,21,.85);border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px}
-  .pills button{background:transparent;border:0;color:var(--muted);font:inherit;font-size:12px;padding:5px 11px;border-radius:999px;cursor:pointer;transition:.18s}
+  .pills button{background:transparent;border:0;color:var(--muted);font:inherit;font-size:11.5px;padding:5px 9px;border-radius:999px;cursor:pointer;transition:.18s}
   .pills button.on{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#1b1305;font-weight:700}
-  .search{display:flex;align-items:center;gap:7px;background:rgba(10,26,21,.85);border:1px solid var(--line);border-radius:999px;padding:7px 13px;min-width:170px}
+  .search{display:flex;align-items:center;gap:7px;background:rgba(0,18,23,.85);border:1px solid var(--line);border-radius:999px;padding:6px 12px;min-width:130px;max-width:150px}
   .search input{background:transparent;border:0;color:var(--ink);font:inherit;font-size:12.5px;width:100%;outline:none}
   .search input::placeholder{color:var(--dim)}
-  .btn{background:rgba(10,26,21,.85);border:1px solid var(--line);color:var(--muted);font:inherit;font-size:12px;padding:7px 13px;border-radius:999px;cursor:pointer;transition:.18s}
+  .btn{background:rgba(0,18,23,.85);border:1px solid var(--line);color:var(--muted);font:inherit;font-size:11.5px;padding:6px 11px;border-radius:999px;cursor:pointer;transition:.18s}
   .btn:hover{border-color:rgba(232,185,120,.45);color:var(--ink)}
   .lang{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:rgba(10,26,21,.85)}
   .lang button{background:transparent;border:0;color:var(--muted);font:inherit;font-size:12px;padding:7px 12px;cursor:pointer;transition:.18s}
@@ -76,13 +79,13 @@ PAGE = r"""<!doctype html>
   /* ---------- layout ---------- */
   .grid{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
   @media(min-width:1080px){
-    .grid{grid-template-columns:minmax(300px,.92fr) minmax(330px,1.15fr) minmax(300px,.95fr);align-items:start}
+    .grid{grid-template-columns:minmax(340px,1.28fr) minmax(300px,.98fr) minmax(300px,.94fr);align-items:stretch}
   }
-  .card{background:linear-gradient(180deg,rgba(13,33,25,.92),rgba(10,26,21,.92));border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 24px 50px -34px #000}
+  .card{background:linear-gradient(180deg,rgba(3,41,43,.55),var(--panel));border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 24px 50px -34px #000}
 
   /* ---------- gauge ---------- */
   .gauge-card{display:flex;flex-direction:column;align-items:center;padding-top:10px}
-  .gauge{position:relative;width:100%;max-width:360px;aspect-ratio:1/1}
+  .gauge{position:relative;width:100%;max-width:400px;aspect-ratio:1/1}
   .gauge svg{width:100%;height:100%;overflow:visible}
   .gauge-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
   .gval{font-size:44px;font-weight:800;letter-spacing:-1.6px;line-height:1}
@@ -94,13 +97,13 @@ PAGE = r"""<!doctype html>
   /* ---------- the tree ---------- */
   .tree{display:flex;flex-direction:column;gap:9px}
   .node{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;text-align:start;
-        background:linear-gradient(180deg,rgba(16,40,31,.92),rgba(11,28,22,.92));border:1px solid var(--line);
-        border-radius:12px;padding:8px 12px;cursor:pointer;transition:transform .16s,border-color .16s,box-shadow .16s;color:inherit;font:inherit}
+        background:linear-gradient(180deg,rgba(15,54,53,.92),rgba(6,42,42,.92));border:1px solid var(--line);
+        border-radius:10px;padding:6px 11px;cursor:pointer;transition:transform .16s,border-color .16s,box-shadow .16s;color:inherit;font:inherit}
   .node:hover{border-color:rgba(232,185,120,.4);transform:translateY(-1px)}
   .node.sel{border-color:rgba(232,185,120,.75);box-shadow:0 0 0 1px rgba(232,185,120,.25),0 12px 26px -18px rgba(232,185,120,.7)}
   .node .nlabel{font-size:11.5px;color:var(--muted);grid-column:1/2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .node .npct{font-size:11px;color:var(--ink);grid-column:2/3;text-align:end}
-  .node .nval{font-size:17px;font-weight:700;grid-column:1/2;unicode-bidi:isolate}
+  .node .nval{font-size:16px;font-weight:700;grid-column:1/2;unicode-bidi:isolate}
   .num,.pnums b,#gAmount,.status b,.npct,.node .nval{unicode-bidi:isolate}
   .node .nbar{grid-column:1/3;height:4px;border-radius:4px;background:rgba(95,124,114,.25);overflow:hidden;margin-top:4px}
   .node .nbar i{display:block;height:100%;width:0;border-radius:4px;background:linear-gradient(90deg,var(--orange),var(--gold));transition:width .9s cubic-bezier(.22,1,.36,1)}
@@ -335,17 +338,26 @@ PAGE = r"""<!doctype html>
     el("segments").innerHTML = segs;
     gaugeBuilt = true;
   }
+  var gaugeRaf = null;
+  function setSegments(value){
+    var on = Math.round(SEGMENTS * Math.max(0, Math.min(value, 100)) / 100);
+    var segs = el("segments").querySelectorAll(".seg");
+    for(var i=0;i<segs.length;i++){
+      segs[i].setAttribute("stroke", i < on ? "url(#seg)" : "rgba(120,150,138,.16)");
+    }
+  }
   function drawGauge(value){
     buildGauge();
     var v = Math.max(0, Math.min(value, 100));
-    var on = Math.round(SEGMENTS * v / 100);
-    var segs = el("segments").querySelectorAll(".seg");
-    for(var i=0;i<segs.length;i++){
-      var lit = i < on;
-      segs[i].setAttribute("stroke", lit ? "url(#seg)" : "rgba(120,150,138,.16)");
-      segs[i].style.transition = "stroke .3s ease";
-      segs[i].style.transitionDelay = (i*5)+"ms";
+    // the clip sweeps the ring to its value; a per-segment transition reads as a step
+    if(gaugeRaf) cancelAnimationFrame(gaugeRaf);
+    var t0 = performance.now(), from = parseFloat(el("gv").dataset.v || "0") || 0;
+    function step(now){
+      var p = Math.min((now - t0) / 900, 1), e = 1 - Math.pow(1 - p, 3);
+      setSegments(from + (v - from) * e);
+      if(p < 1) gaugeRaf = requestAnimationFrame(step);
     }
+    gaugeRaf = requestAnimationFrame(step);
     countTo(el("gv"), v, 1);
   }
   var timers = {};
@@ -452,15 +464,27 @@ PAGE = r"""<!doctype html>
     // the target line: 100% of the budget for each report
     var yTarget = top + (base-top) * (1 - 100/100);
     parts.push('<line x1="'+pad+'" y1="'+yTarget.toFixed(1)+'" x2="'+(W-pad)+'" y2="'+yTarget.toFixed(1)+'" stroke="rgba(232,185,120,.55)" stroke-width="1" stroke-dasharray="4 4"/>');
+    var bars = [];
     trend.forEach(function(r,i){
       var h = Math.max(2, (base-top) * Math.min(r.spend_pct,100)/100);
       var x = pad + step*i + (step-bw)/2;
       var lit = i === trend.length-1;
-      parts.push('<rect x="'+x.toFixed(1)+'" y="'+(base-h).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+h.toFixed(1)+'" rx="2" fill="'+(lit?"url(#seg)":"rgba(47,158,143,.65)")+'"/>');
+      bars.push({x:x, h:h, fill: lit ? "url(#seg)" : "rgba(54,155,131,.65)"});
       var lab = r.period.slice(4) + "/" + r.period.slice(2,4);
-      parts.push('<text x="'+(x+bw/2).toFixed(1)+'" y="'+(H-3)+'" text-anchor="middle" font-size="7" fill="#5f7c72">'+lab+'</text>');
+      parts.push('<text x="'+(x+bw/2).toFixed(1)+'" y="'+(H-3)+'" text-anchor="middle" font-size="7" fill="#5f6f66">'+lab+'</text>');
     });
-    el("pChart").innerHTML = parts.join("");
+    el("pChart").innerHTML = parts.join("") + '<g id="pBars"></g>';
+    // the columns grow from the baseline, as in the clip
+    var g = el("pBars"), t0 = performance.now();
+    function grow(now){
+      var p = Math.min((now - t0) / 800, 1), e = 1 - Math.pow(1 - p, 3);
+      g.innerHTML = bars.map(function(b){
+        var h = Math.max(0.5, b.h * e);
+        return '<rect x="'+b.x.toFixed(1)+'" y="'+(base-h).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+h.toFixed(1)+'" rx="2" fill="'+b.fill+'"/>';
+      }).join("");
+      if(p < 1) requestAnimationFrame(grow);
+    }
+    requestAnimationFrame(grow);
   }
 
   function renderStatus(){
@@ -498,6 +522,7 @@ PAGE = r"""<!doctype html>
       renderStatus();
       drawGauge(S.summary.kpis.spend_pct);
       renderTree(S.rows);
+      el("tree").classList.remove("fade"); void el("tree").offsetWidth; el("tree").classList.add("fade");
       renderProfile();
       el("tree").classList.remove("skel");
     }).catch(function(err){
