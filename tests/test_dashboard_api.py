@@ -31,9 +31,9 @@ def test_dashboard_page_has_the_pieces_the_brief_asks_for():
     r = client.get("/dashboard")
     assert r.status_code == 200
     body = r.text
-    for marker in ('id="value"', 'id="needle"', 'id="lang-en"', 'id="lang-ar"',
-                   'data-by="borough"', 'data-by="category"', 'id="fy"', 'id="q"',
-                   'id="tbl"', "/api/dash/summary", "/api/dash/breakdown"):
+    for marker in ('id="segments"', 'id="statusLine"', 'id="tree"', 'id="pChart"',
+                   'id="lang-en"', 'id="lang-ar"', 'data-tab="borough"', 'data-tab="category"',
+                   'id="fyPills"', 'id="qPills"', "/api/dash/summary", "/api/dash/breakdown"):
         assert marker in body, marker
     assert "cdn" not in body.lower(), "the page must not depend on a CDN"
 
@@ -89,7 +89,7 @@ def test_breakdown_sums_to_the_summary():
 
 
 def test_breakdown_rejects_an_unknown_dimension():
-    r = client.get("/api/dash/breakdown", params={"by": "agency"})
+    r = client.get("/api/dash/breakdown", params={"by": "nope"})
     assert r.status_code == 400
 
 

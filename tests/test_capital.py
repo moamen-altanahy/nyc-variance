@@ -112,7 +112,7 @@ def test_breakdown_folds_the_tail_into_other(db):
 
 def test_breakdown_rejects_an_unknown_dimension(db):
     with pytest.raises(ValueError):
-        capital.breakdown(db, "202509", "agency")
+        capital.breakdown(db, "202509", "nope")
 
 
 def test_projects_can_be_filtered_by_borough(db):

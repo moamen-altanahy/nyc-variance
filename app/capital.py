@@ -352,8 +352,8 @@ def previous_period(db, period):
 
 def breakdown(db, period, by="borough", borough=None, category=None, limit=12):
     """Budget, spend and variance for one dimension, largest budget first, the tail as Other."""
-    if by not in ("borough", "category", "phase"):
-        raise ValueError("by must be borough, category or phase")
+    if by not in ("borough", "category", "phase", "agency"):
+        raise ValueError("by must be borough, category, phase or agency")
     where, params = _where(period, borough, category)
     rows = db.query(
         "SELECT %s AS key, SUM(budget_usd) AS budget, SUM(spend_usd) AS spend, COUNT(*) AS projects"
@@ -365,7 +365,7 @@ def breakdown(db, period, by="borough", borough=None, category=None, limit=12):
         out.append({
             "key": r["key"],
             "label_en": r["key"],
-            "label_ar": (BOROUGH_AR if by == "borough" else CATEGORY_AR if by == "category" else PHASE_AR).get(r["key"], r["key"]),
+            "label_ar": {"borough": BOROUGH_AR, "category": CATEGORY_AR, "phase": PHASE_AR}.get(by, {}).get(r["key"], r["key"]),
             "budget": round(budget, 2),
             "spend": round(spend, 2),
             "variance": round(budget - spend, 2),
@@ -420,22 +420,17 @@ def projects(db, period, borough=None, category=None, sort="variance", limit=25)
     return out
 
 
-def trend(db, borough=None, category=None):
-    """Every reporting period, so the page can animate the line instead of drawing one snapshot."""
-    where, params = ("", ())
-    if borough or category:
-        clauses, values = [], []
-        if borough:
-            clauses.append("borough = ?")
-            values.append(borough)
-        if category:
-            clauses.append("category = ?")
-            values.append(category)
-        where = " WHERE " + " AND ".join(clauses)
-        params = tuple(values)
+def trend(db, borough=None, category=None, agency=None, phase=None):
+    """Every reporting period for the selected slice, so the page can draw the columns."""
+    clauses, values = [], []
+    for column, value in (("borough", borough), ("category", category), ("agency", agency), ("phase", phase)):
+        if value:
+            clauses.append(column + " = ?")
+            values.append(value)
+    where = (" WHERE " + " AND ".join(clauses)) if clauses else ""
     rows = db.query(
         "SELECT period, fiscal_year, fiscal_quarter, SUM(budget_usd) AS budget, SUM(spend_usd) AS spend"
-        " FROM cap_fact" + where + " GROUP BY period, fiscal_year, fiscal_quarter ORDER BY period", params)
+        " FROM cap_fact" + where + " GROUP BY period, fiscal_year, fiscal_quarter ORDER BY period", tuple(values))
     return [{
         "period": r["period"],
         "fiscal_year": int(r["fiscal_year"]),

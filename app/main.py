@@ -288,9 +288,10 @@ def dash_margin(fy: int = 0, q: int = 0, borough: str = "", category: str = "", 
 
 
 @app.get("/api/dash/trend")
-def dash_trend(borough: str = "", category: str = ""):
+def dash_trend(borough: str = "", category: str = "", agency: str = "", phase: str = ""):
     handle = _capital()
-    rows = capital.cached(("trend", borough, category), lambda: capital.trend(handle, borough or None, category or None))
+    rows = capital.cached(("trend", borough, category, agency, phase),
+                          lambda: capital.trend(handle, borough or None, category or None, agency or None, phase or None))
     return {"rows": rows}
 
 
