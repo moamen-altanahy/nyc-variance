@@ -12,7 +12,7 @@ PAGE = r"""<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>تحليل الموازنة الرأسمالية — مدينة نيويورك</title>
+<title>NYC capital budget dashboard</title>
 <meta name="description" content="Capital budget against spend to date, by agency, borough, category and phase, from New York City's own capital projects reporting.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%2305100c' stroke='%23e8b978' stroke-width='3'/%3E%3C/svg%3E">
 <style>
@@ -155,16 +155,16 @@ PAGE = r"""<!doctype html>
     <div class="brand">
       <div class="mark"><span id="mark1">NYC</span><span id="mark2">CAPITAL</span></div>
       <div class="head">
-        <div class="crumb" id="crumb">الموازنة الرأسمالية · 2026</div>
-        <div class="status" id="statusLine">جارٍ التحميل…</div>
+        <div class="crumb" id="crumb">Capital budget · projects</div>
+        <div class="status" id="statusLine">Loading…</div>
       </div>
     </div>
     <div class="tools">
       <div class="pills" id="fyPills"></div>
       <div class="pills" id="qPills"></div>
-      <label class="search"><input id="q" type="search" autocomplete="off" placeholder="ابحث في الشجرة"><span aria-hidden="true">⌕</span></label>
-      <button class="btn" id="reset" type="button">إعادة</button>
-      <a class="btn" id="export" href="/api/dash/powerbi/fact_capital_budget.csv">تصدير</a>
+      <label class="search"><input id="q" type="search" autocomplete="off" placeholder="Search the tree"><span aria-hidden="true">⌕</span></label>
+      <button class="btn" id="reset" type="button">Reset</button>
+      <a class="btn" id="export" href="/api/dash/powerbi/fact_capital_budget.csv">Export</a>
       <div class="lang" role="group" aria-label="Language">
         <button id="lang-ar" type="button">عربي</button>
         <button id="lang-en" class="on" type="button">English</button>
@@ -173,10 +173,10 @@ PAGE = r"""<!doctype html>
   </header>
 
   <nav class="tabs" id="tabs" role="tablist">
-    <button type="button" data-tab="agency" class="on">الجهة</button>
-    <button type="button" data-tab="borough">الحي</button>
-    <button type="button" data-tab="category">الفئة</button>
-    <button type="button" data-tab="phase">المرحلة</button>
+    <button type="button" data-tab="agency" class="on">Agency</button>
+    <button type="button" data-tab="borough">Borough</button>
+    <button type="button" data-tab="category">Category</button>
+    <button type="button" data-tab="phase">Phase</button>
   </nav>
 
   <main class="grid">
@@ -201,7 +201,7 @@ PAGE = r"""<!doctype html>
         </svg>
         <div class="gauge-center">
           <div class="gval"><span id="gv">0</span>%</div>
-          <div class="gof" id="gof">من الهدف</div>
+          <div class="gof" id="gof">of target</div>
         </div>
       </div>
       <div class="gfoot">
@@ -216,7 +216,7 @@ PAGE = r"""<!doctype html>
 
     <aside class="card profile">
       <div class="pcrumb" id="pCrumb">—</div>
-      <h2 class="ptitle" id="pTitle">—</h2>
+      <h2 class="ptitle" id="pTitle">Spent to date</h2>
       <div class="pbig"><span class="v" id="pPct">0%</span><span class="u" id="pOf">of target</span></div>
       <div class="spark" id="pSpark"></div>
       <div class="pnums">
@@ -234,10 +234,10 @@ PAGE = r"""<!doctype html>
   <footer class="foot">
     <div class="who"><b>Moamen Altanahy</b><span id="lRole">Capital budget analysis · NYC Open Data</span></div>
     <div>
-      <a href="https://data.cityofnewyork.us/City-Government/Capital-Projects-Dashboard-Citywide-Budget-and-Sc/gyhf-rsr3" target="_blank" rel="noopener" id="lSource">المصدر</a>
-      · <a href="/powerbi" id="lPbi">بيانات Power BI</a>
-      · <a href="/status" id="lStatus">حالة النظام</a>
-      · <a href="/" id="lHome">التقرير</a>
+      <a href="https://data.cityofnewyork.us/City-Government/Capital-Projects-Dashboard-Citywide-Budget-and-Sc/gyhf-rsr3" target="_blank" rel="noopener" id="lSource">Source</a>
+      · <a href="/powerbi" id="lPbi">Power BI data</a>
+      · <a href="/status" id="lStatus">System status</a>
+      · <a href="/" id="lHome">Report</a>
     </div>
   </footer>
 </div>
