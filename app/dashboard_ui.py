@@ -132,8 +132,8 @@ PAGE = r"""<!doctype html>
     <div class="brand">
       <span class="pulse" aria-hidden="true"></span>
       <div>
-        <h1 id="t-title">الموازنة الرأسمالية مقابل المصروف</h1>
-        <p id="t-sub">بيانات نيويورك المفتوحة · لوحة المشروعات الرأسمالية · الموازنة والمصروف حتى تاريخ التقرير</p>
+        <h1 id="t-title">Capital budget against spend</h1>
+        <p id="t-sub">NYC Open Data · Capital Projects Dashboard · budget and spend to date, as reported</p>
       </div>
     </div>
     <div class="tools">
@@ -141,16 +141,16 @@ PAGE = r"""<!doctype html>
         <button id="lang-ar" type="button">عربي</button>
         <button id="lang-en" class="on" type="button">English</button>
       </div>
-      <a class="chip" href="/status" id="t-status">حالة النظام</a>
-      <a class="chip" href="/powerbi" id="t-pbi">بيانات Power BI</a>
-      <a class="chip" href="/" id="t-home">التقرير</a>
+      <a class="chip" href="/status" id="t-status">System status</a>
+      <a class="chip" href="/powerbi" id="t-pbi">Power BI data</a>
+      <a class="chip" href="/" id="t-home">Report</a>
     </div>
   </header>
 
   <section class="filters" aria-label="Filters">
-    <div class="field"><label id="t-fy" for="fy">السنة المالية</label><select id="fy"></select></div>
-    <div class="field"><label id="t-q" for="q">الربع</label><select id="q"></select></div>
-    <div class="field"><label id="t-boro" for="borough">الحي</label><select id="borough"></select></div>
+    <div class="field"><label id="t-fy" for="fy">Fiscal year</label><select id="fy"></select></div>
+    <div class="field"><label id="t-q" for="q">Quarter</label><select id="q"></select></div>
+    <div class="field"><label id="t-boro" for="borough">Borough</label><select id="borough"></select></div>
     <span class="asof" id="asof"></span>
   </section>
 
@@ -158,7 +158,7 @@ PAGE = r"""<!doctype html>
     <section class="card kpis" id="kpis" aria-live="polite"></section>
 
     <section class="card gauge-card">
-      <h2 id="t-gauge">المصروف من الموازنة</h2>
+      <h2 id="t-gauge">Spend against budget</h2>
       <div class="gauge-wrap">
         <svg viewBox="0 0 320 300" role="img" aria-labelledby="gauge-title">
           <title id="gauge-title">Spend against budget</title>
@@ -179,30 +179,30 @@ PAGE = r"""<!doctype html>
         </svg>
         <div class="gauge-center">
           <div class="gauge-value"><span id="gv">0</span><small>%</small></div>
-          <div class="gauge-label" id="t-gauge-label">من الموازنة الكلية مصروف حتى تاريخ التقرير</div>
+          <div class="gauge-label" id="t-gauge-label">of the total budget spent by the report date</div>
         </div>
       </div>
       <div class="gauge-foot">
-        <span id="t-target-label">الهدف</span> <b>100%</b>
-        <span id="t-prev-label">التقرير السابق</span> <b id="gprev">—</b>
+        <span id="t-target-label">Target</span> <b>100%</b>
+        <span id="t-prev-label">Previous report</span> <b id="gprev">—</b>
       </div>
     </section>
 
     <section class="card drill-card">
-      <h2 id="t-drill">التفصيل</h2>
+      <h2 id="t-drill">Drill-through</h2>
       <div class="tabs" role="tablist">
-        <button type="button" class="on" data-by="borough" id="t-by-boro" role="tab">الأحياء</button>
-        <button type="button" data-by="category" id="t-by-cat" role="tab">الفئات</button>
+        <button type="button" class="on" data-by="borough" id="t-by-boro" role="tab">Borough</button>
+        <button type="button" data-by="category" id="t-by-cat" role="tab">Category</button>
       </div>
       <div class="bars" id="bars"></div>
       <div class="legend">
-        <span><i style="background:linear-gradient(90deg,#3b82f6,#22d3ee)"></i><span id="t-legend-budget">الموازنة</span></span>
-        <span><i style="background:linear-gradient(90deg,#fbbf24,#34d399)"></i><span id="t-legend-spend">المصروف</span></span>
+        <span><i style="background:linear-gradient(90deg,#3b82f6,#22d3ee)"></i><span id="t-legend-budget">Budget</span></span>
+        <span><i style="background:linear-gradient(90deg,#fbbf24,#34d399)"></i><span id="t-legend-spend">Spend</span></span>
       </div>
     </section>
 
     <section class="card trend-card">
-      <h2 id="t-trend">المصروف عبر التقارير</h2>
+      <h2 id="t-trend">Spend across reports</h2>
       <svg id="trend" viewBox="0 0 620 130" preserveAspectRatio="none" style="width:100%;height:130px" role="img" aria-label="Spend share over reporting periods">
         <defs><linearGradient id="tFill" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stop-color="rgba(34,211,238,.35)"/><stop offset="100%" stop-color="rgba(34,211,238,0)"/>
@@ -215,23 +215,23 @@ PAGE = r"""<!doctype html>
     </section>
 
     <section class="card phase-card">
-      <h2 id="t-phase">مراحل المشروعات</h2>
+      <h2 id="t-phase">Project phases</h2>
       <div class="bars" id="phaseBars"></div>
     </section>
 
     <section class="card table-card">
-      <h2 id="t-table">الجدول</h2>
+      <h2 id="t-table">Table</h2>
       <div class="tabs" role="tablist">
-        <button type="button" class="on" data-table="projects" id="t-tab-projects" role="tab">أكبر فروق المشروعات</button>
-        <button type="button" data-table="margin" id="t-tab-margin" role="tab">هامش الفئات</button>
+        <button type="button" class="on" data-table="projects" id="t-tab-projects" role="tab">Largest project variances</button>
+        <button type="button" data-table="margin" id="t-tab-margin" role="tab">Category margin</button>
       </div>
       <div class="scroll"><table id="tbl"><thead></thead><tbody></tbody></table></div>
     </section>
   </main>
 
   <footer>
-    <span>Moamen Altanahy · <a href="https://data.cityofnewyork.us/City-Government/Capital-Projects-Dashboard-Citywide-Budget-and-Sc/gyhf-rsr3" target="_blank" rel="noopener" id="t-source">المصدر</a></span>
-    <span id="t-foot">كل رقم في هذه الصفحة يقرأ من قاعدة بيانات PostgreSQL عبر واجهة البرمجة الخاصة بالمشروع.</span>
+    <span>Moamen Altanahy · <a href="https://data.cityofnewyork.us/City-Government/Capital-Projects-Dashboard-Citywide-Budget-and-Sc/gyhf-rsr3" target="_blank" rel="noopener" id="t-source">Source</a></span>
+    <span id="t-foot">Every figure on this page is read from the project's PostgreSQL database through its own API.</span>
   </footer>
 </div>
 
