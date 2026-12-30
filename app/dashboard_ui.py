@@ -166,6 +166,24 @@ PAGE = r"""<!doctype html>
     .pbig .v{font-size:30px}
     .pcharthead,.pnote{font-size:10px}
   }
+  .treecard{align-self:start;max-height:560px;overflow:auto;overscroll-behavior:contain}
+  @media(max-width:1079px){.treecard{max-height:none}}
+  .treehead{display:flex;justify-content:space-between;align-items:center;font-size:10.5px;color:var(--dim);margin-bottom:6px;gap:10px}
+  .treehead .dotBest,.treehead .dotWorst{display:inline-block;width:7px;height:7px;border-radius:50%;margin-inline-end:3px}
+  .dotBest{background:#eccf75}
+  .dotWorst{background:#f47c2d}
+  .treesvg{display:block;width:100%;overflow:visible;transition:opacity .25s}
+  .treesvg.skel{opacity:.35}
+  .trow{cursor:pointer;transition:opacity .45s ease,transform .45s ease}
+  .tnode{fill:#0b2621;stroke:rgba(120,150,138,.20);stroke-width:1;transition:fill .2s,stroke .2s}
+  .trow:hover .tnode{fill:#103430;stroke:rgba(232,185,120,.45)}
+  .tnode.sel{fill:#123a33;stroke:rgba(244,124,45,.9)}
+  .tnode.over{stroke:rgba(244,124,45,.45)}
+  .tlab{fill:#eaf3ee;font-size:12.5px;pointer-events:none}
+  .tpct{fill:#eccf75;font-size:13px;font-weight:700;pointer-events:none}
+  .tsub,.tval{fill:#8ba79d;font-size:10.5px;pointer-events:none}
+  .tconn{stroke:rgba(139,167,157,.5);stroke-width:1;fill:none}
+  .tcaret{fill:#8ba79d;pointer-events:none}
 </style>
 </head>
 <body>
@@ -182,6 +200,7 @@ PAGE = r"""<!doctype html>
       <div class="pills" id="fyPills"></div>
       <div class="pills" id="qPills"></div>
       <label class="search"><input id="q" type="search" autocomplete="off" placeholder="Search the tree"><span aria-hidden="true">⌕</span></label>
+      <button class="btn" id="replay" type="button">Replay</button>
       <button class="btn" id="reset" type="button">Reset</button>
       <a class="btn" id="export" href="/api/dash/powerbi/fact_capital_budget.csv">Export</a>
       <div class="lang" role="group" aria-label="Language">
@@ -229,8 +248,9 @@ PAGE = r"""<!doctype html>
       </div>
     </section>
 
-    <section class="card">
-      <div class="tree" id="tree"></div>
+    <section class="card treecard">
+      <div class="treehead" id="treeHead"></div>
+      <svg class="treesvg" id="treeSvg" role="tree" aria-label="Budget tree" preserveAspectRatio="xMidYMin meet"></svg>
     </section>
 
     <aside class="card profile">
@@ -283,7 +303,10 @@ PAGE = r"""<!doctype html>
       noData:"لا توجد بيانات لهذا الاختيار.",
       role:"تحليل الموازنة الرأسمالية · بيانات نيويورك المفتوحة",
       source:"المصدر", pbi:"بيانات Power BI", status:"حالة النظام", home:"التقرير",
-      projects:"مشروعًا", all:"الكل", other:"أخرى"
+      projects:"مشروعًا", all:"الكل", other:"أخرى",
+      replay:"إعادة العرض", levels:"المستويات", best:"الأفضل", worst:"الأضعف",
+      bestIs:"أفضل بند هو", worstIs:"وأضعف بند هو", changeOn:"التغير عن التقرير السابق",
+      largest:"أكبر البنود", left:"متبقٍ", over:"زيادة"
     },
     en:{
       mark1:"NYC", mark2:"CAPITAL",
@@ -299,7 +322,10 @@ PAGE = r"""<!doctype html>
       noData:"No data for this selection.",
       role:"Capital budget analysis · NYC Open Data",
       source:"Source", pbi:"Power BI data", status:"System status", home:"Report",
-      projects:"projects", all:"All", other:"Other"
+      projects:"projects", all:"All", other:"Other",
+      replay:"Replay", levels:"Levels", best:"best", worst:"worst",
+      bestIs:"Best line is", worstIs:"weakest is", changeOn:"Change on last report",
+      largest:"Largest lines", left:"left", over:"over"
     }
   };
   function t(k){ return (T[LANG] && T[LANG][k]) || k; }
@@ -374,85 +400,265 @@ PAGE = r"""<!doctype html>
     timers[k]=requestAnimationFrame(step);
   }
 
-  // ---------- tree
-  function renderTree(rows){
-    var total = S.summary ? S.summary.kpis : null;
-    var head = '<button type="button" class="node'+(S.key?"":" sel")+'" data-key="">'+
-      '<span class="nlabel">'+esc(t("whole"))+'</span>'+
-      '<span class="npct">'+pct(total?total.spend_pct:0)+'</span>'+
-      '<span class="nval">'+money(total?total.spend:0)+'</span>'+
-      '<span class="nbar"><i style="width:'+Math.min(total?total.spend_pct:0,100)+'%"></i></span>'+
-      '<span class="chip">'+esc(t("whole"))+'<b>'+money(total?total.spend:0)+' · '+pct(total?total.spend_pct:0)+'</b></span>'+
-      '</button>';
-    var list = rows.filter(function(r){
-      if(!S.filter) return true;
-      var n = (LANG==="ar" ? r.label_ar : r.label_en).toLowerCase();
-      return n.indexOf(S.filter.toLowerCase()) >= 0;
+  // ---------- tree: SVG rows with connector lines, expandable four levels deep
+  var DIM_ORDER = ["agency","borough","category","phase"];
+  var ROWH = 46, INDENT = 18, PADX = 6;
+
+  function dims(){
+    var out = [S.tab];
+    DIM_ORDER.forEach(function(d){ if(d !== S.tab) out.push(d); });
+    return out;
+  }
+  function nodeId(filters){
+    var k = Object.keys(filters).sort().map(function(x){ return x+":"+filters[x]; });
+    return k.length ? k.join("/") : "root";
+  }
+  function makeRoot(){
+    var k = S.summary ? S.summary.kpis : {budget:0,spend:0,spend_pct:0,projects:0};
+    return {id:"root", depth:0, dim:null, key:null, filters:{}, label:t("whole"),
+      actual:k.spend, target:k.budget, pct:k.spend_pct, gap:k.spend-k.budget,
+      growth:null, projects:k.projects, children:null, expanded:true, best:null, worst:null};
+  }
+  function nodeFromRow(r, depth, dim, filters){
+    var f = {};
+    Object.keys(filters).forEach(function(x){ f[x] = filters[x]; });
+    f[dim] = r.key;
+    return {id:nodeId(f), depth:depth, dim:dim, key:r.key, filters:f,
+      label:(LANG==="ar" ? r.label_ar : r.label_en),
+      actual:r.spend, target:r.budget, pct:r.spend_pct, gap:r.spend - r.budget,
+      growth:(r.growth_pp === undefined ? null : r.growth_pp), share:r.share_pct,
+      projects:r.projects, children:null, expanded:false, best:null, worst:null};
+  }
+  function computeBestWorst(n){
+    var kids = (n.children||[]).filter(function(c){ return c.target > 0; });
+    if(!kids.length){ n.best = null; n.worst = null; return; }
+    var byPct = kids.slice().sort(function(a,b){ return b.pct - a.pct; });
+    n.best = byPct[0]; n.worst = byPct[byPct.length-1];
+  }
+  function animatePct(node, target){
+    if(!node) return;
+    var start = parseFloat(node.dataset.v||"0")||0, t0 = performance.now();
+    function step(now){
+      var p = Math.min((now-t0)/700, 1), e = 1-Math.pow(1-p,3), v = start + (target-start)*e;
+      node.textContent = (Math.round(v*10)/10) + "%";
+      if(p < 1) requestAnimationFrame(step); else node.dataset.v = String(target);
+    }
+    requestAnimationFrame(step);
+  }
+  function pathLabel(n){
+    var names = [];
+    var cur = n;
+    while(cur && cur.depth > 0){ names.unshift(cur.label); cur = cur.parent; }
+    return names.length ? names.join(" · ") : t("whole");
+  }
+  function filterQs(n){
+    var p = [];
+    Object.keys(n.filters).forEach(function(k){ p.push(k+"="+encodeURIComponent(n.filters[k])); });
+    return p.length ? "&"+p.join("&") : "";
+  }
+  function baseQuery(){
+    var p = [];
+    if(S.fy) p.push("fy="+S.fy);
+    if(S.q) p.push("q="+S.q);
+    return p.length ? "?"+p.join("&") : "";
+  }
+  function loadChildren(n, limit){
+    var dim = dims()[n.depth];
+    if(!dim) return Promise.resolve([]);
+    return get("/api/dash/children"+baseQuery()+"&by="+dim+"&limit="+(limit||8)+filterQs(n)).then(function(res){
+      var kids = res.rows.map(function(r){ return nodeFromRow(r, n.depth+1, dim, n.filters); });
+      kids.forEach(function(k){ k.parent = n; });
+      n.children = kids;
+      computeBestWorst(n);
+      return kids;
     });
-    var body = list.map(function(r){
-      var sel = S.key === r.key ? " sel" : "";
-      var over = r.spend_pct > 100 ? " over" : "";
-      var label = LANG==="ar" ? r.label_ar : r.label_en;
-      return '<button type="button" class="node'+sel+over+'" data-key="'+esc(r.key)+'">'+
-        '<span class="nlabel">'+esc(label)+'</span>'+
-        '<span class="npct">'+pct(r.spend_pct)+'</span>'+
-        '<span class="nval">'+money(r.spend)+'</span>'+
-        '<span class="nbar"><i style="width:'+Math.min(r.spend_pct,100)+'%"></i></span>'+
-        '<span class="chip">'+esc(label)+'<b>'+money(r.spend)+' · '+pct(r.spend_pct)+'</b></span>'+
-        '</button>';
-    }).join("");
-    el("tree").innerHTML = head + (body || '<div class="empty">'+esc(t("noData"))+'</div>');
-    Array.prototype.forEach.call(el("tree").querySelectorAll(".node"), function(node){
-      node.addEventListener("click", function(){
-        var k = node.getAttribute("data-key") || "";
-        S.key = (S.key === k) ? null : (k || null);
-        refresh(true);
+  }
+
+  function visibleRows(){
+    var expandAll = !!S.filter;
+    var rows = [];
+    function walk(n){
+      rows.push(n);
+      if((n.expanded || expandAll) && n.children) n.children.forEach(walk);
+    }
+    walk(S.tree.root);
+    if(!S.filter) return rows;
+    var keep = {}, needle = S.filter.toLowerCase();
+    function mark(n){
+      var hit = n.label.toLowerCase().indexOf(needle) >= 0;
+      var childHit = false;
+      (n.children||[]).forEach(function(c){ if(mark(c)) childHit = true; });
+      if(hit || childHit) keep[n.id] = true;
+      return hit || childHit;
+    }
+    mark(S.tree.root);
+    return rows.filter(function(n){ return keep[n.id]; });
+  }
+
+  function renderTreeSvg(animate){
+    var svg = el("treeSvg"), host = svg.parentNode;
+    var W = Math.max(260, Math.floor(host.clientWidth) - 4);
+    var rows = visibleRows();
+    var H = rows.length * (ROWH + 6) + 6;
+    svg.setAttribute("viewBox", "0 0 "+W+" "+H);
+    svg.setAttribute("width", W);
+    svg.setAttribute("height", H);
+    svg.style.height = H + "px";
+    var rtl = (LANG === "ar");
+    var conns = [], body = [], y = 4, pos = {};
+
+    rows.forEach(function(n, i){
+      var d = Math.min(n.depth, 4);
+      var w = W - PADX*2 - d*INDENT;
+      var x = rtl ? (W - PADX - w - d*INDENT) : (PADX + d*INDENT);
+      var sel = (S.sel && S.sel.id === n.id) ? " sel" : "";
+      var over = (n.pct > 100) ? " over" : "";
+      var hasKids = n.depth < 3 && n.key !== "__other__";
+      var lx = rtl ? (x + w - 12) : (x + 12);
+      var px = rtl ? (x + 12) : (x + w - 12);
+      var anchor = rtl ? "end" : "start";
+      var anchor2 = rtl ? "start" : "end";
+      var grow = (n.growth === null || n.growth === undefined) ? "—" :
+        ((n.growth >= 0 ? "+" : "") + (Math.round(n.growth*10)/10) + "pp");
+      var gapTxt = money(Math.abs(n.gap)) + (n.gap > 0 ? " " + t("over") : " " + t("left"));
+      var maxChars = Math.max(8, Math.floor((w - 108) / 6.2));
+      var shown = n.label.length > maxChars ? n.label.slice(0, maxChars - 1) + "…" : n.label;
+      var badge = "";
+      if(S.sel && S.sel.best && S.sel.best.id === n.id) badge = '<circle cx="'+(rtl?x+8:x+w-8)+'" cy="'+(y+9)+'" r="3.4" fill="#eccf75"/>';
+      if(S.sel && S.sel.worst && S.sel.worst.id === n.id) badge = '<circle cx="'+(rtl?x+8:x+w-8)+'" cy="'+(y+9)+'" r="3.4" fill="#f47c2d"/>';
+      var caret = hasKids
+        ? '<path class="tcaret" d="'+(n.expanded
+            ? "M"+(rtl?x+w-14:x+6)+" "+(y+ROWH/2-2)+" l6 6 l-6 6 z"
+            : "M"+(rtl?x+w-16:x+6)+" "+(y+ROWH/2-4)+" l6 6 l-6 -6 z")+'" transform="'+(rtl?'scale(-1,1)':'')+'"/>'
+        : "";
+      var barW = Math.max(0, w - 24);
+      var barFill = Math.min(Math.max(n.pct,0),100)/100 * barW;
+      body.push('<g class="trow" data-id="'+esc(n.id)+'" style="opacity:0;transform:translateX('+(rtl?'10':'-10')+'px)">'+
+        '<rect class="tnode'+sel+over+'" x="'+x.toFixed(1)+'" y="'+y+'" width="'+w.toFixed(1)+'" height="'+ROWH+'" rx="10"/>'+
+        '<text class="tlab" x="'+lx+'" y="'+(y+17)+'" text-anchor="'+anchor+'">'+esc(shown)+'</text>'+
+        '<text class="tpct" x="'+px+'" y="'+(y+17)+'" text-anchor="'+anchor2+'">'+pct(n.pct)+'</text>'+
+        '<text class="tsub" x="'+lx+'" y="'+(y+32)+'" text-anchor="'+anchor+'">'+money(n.actual)+' / '+money(n.target)+'</text>'+
+        '<text class="tval" x="'+px+'" y="'+(y+32)+'" text-anchor="'+anchor2+'">'+esc(gapTxt)+' · '+grow+'</text>'+
+        '<rect x="'+(x+12)+'" y="'+(y+38)+'" width="'+barW.toFixed(1)+'" height="3" rx="1.5" fill="rgba(120,150,138,.22)"/>'+
+        '<rect x="'+(x+12)+'" y="'+(y+38)+'" width="'+barFill.toFixed(1)+'" height="3" rx="1.5" fill="url(#tbar)"/>'+
+        badge + caret + '</g>');
+      pos[n.id] = {x:x, w:w, y:y, d:d};
+      y += ROWH + 6;
+    });
+
+    // connector lines: one vertical spine per parent, a stub into each child
+    rows.forEach(function(n){
+      if(!(n.expanded || S.filter) || !n.children) return;
+      var shown = n.children.filter(function(c){ return pos[c.id]; });
+      if(!shown.length) return;
+      var p = pos[n.id], first = pos[shown[0].id], last = pos[shown[shown.length-1].id];
+      var cx = rtl ? (W - PADX - p.d*INDENT - INDENT/2) : (PADX + p.d*INDENT + INDENT/2);
+      conns.push('<path class="tconn" d="M'+cx+' '+(p.y + ROWH)+' V'+(last.y + ROWH/2)+'"/>');
+      shown.forEach(function(c){
+        var cp = pos[c.id];
+        var edge = rtl ? (cp.x + cp.w) : cp.x;
+        conns.push('<path class="tconn" d="M'+cx+' '+(cp.y + ROWH/2)+' H'+edge+'"/>');
       });
     });
+
+    svg.innerHTML = '<defs><linearGradient id="tbar" x1="0" y1="0" x2="1" y2="0">'+
+      '<stop offset="0%" stop-color="#f47c2d"/><stop offset="100%" stop-color="#eccf75"/></linearGradient></defs>'+
+      conns.join("") + body.join("");
+
+    Array.prototype.forEach.call(svg.querySelectorAll(".trow"), function(g, i){
+      g.addEventListener("click", function(){ pick(g.getAttribute("data-id")); });
+      var delay = animate ? Math.min(i*34, 420) : 0;
+      setTimeout(function(){
+        g.style.transitionDelay = "0ms";
+        g.style.opacity = "1";
+        g.style.transform = "translateX(0)";
+      }, animate ? delay + 20 : 0);
+    });
+
+    var head = el("treeHead");
+    if(head){
+      var depthNow = Math.max.apply(null, rows.map(function(n){ return n.depth; }));
+      head.innerHTML = '<span>'+esc(t("levels"))+' '+(depthNow+1)+'</span><span><i class="dotBest"></i>'+esc(t("best"))+' <i class="dotWorst"></i>'+esc(t("worst"))+'</span>';
+    }
+  }
+
+  function pick(id){
+    var n = S.tree.index[id];
+    if(!n) return;
+    S.sel = n;
+    if(n.depth < 3 && n.key !== "__other__"){
+      if(n.children){ n.expanded = !n.expanded; renderTreeSvg(true); afterPick(); }
+      else {
+        n.expanded = true;
+        loadChildren(n).then(function(){
+          n.children.forEach(function(k){ S.tree.index[k.id] = k; });
+          renderTreeSvg(true); afterPick();
+        });
+      }
+    } else {
+      renderTreeSvg(false); afterPick();
+    }
+  }
+  function afterPick(){
+    renderStatus();
+    loadTrend().then(renderProfile).catch(function(){ renderProfile(); });
   }
 
   // ---------- profile
   function renderProfile(){
-    var k = S.summary ? S.summary.kpis : {budget:0, spend:0, spend_pct:0, remaining:0, projects:0};
-    var row = S.key ? S.rows.filter(function(r){ return r.key === S.key; })[0] : null;
-    var cur = row || {label_en:t("whole"), label_ar:t("whole"), budget:k.budget, spend:k.spend, spend_pct:k.spend_pct, projects:k.projects};
-    var name = LANG==="ar" ? cur.label_ar : cur.label_en;
+    var n = S.sel || S.tree.root;
     var label = S.summary ? S.summary.period_label : "";
-    el("pCrumb").textContent = name + " · " + label;
+    el("pCrumb").textContent = pathLabel(n) + " · " + label;
     el("pTitle").textContent = t("spent");
-    el("pPct").textContent = pct(cur.spend_pct);
+    animatePct(el("pPct"), n.pct);
     el("pOf").textContent = t("ofTarget");
-    el("pActual").textContent = money(cur.spend);
-    el("pTarget").textContent = money(cur.budget);
-    var gap = cur.spend - cur.budget;
-    el("pGap").textContent = money(gap);
-    el("pGap").className = gap > 0 ? "neg" : "pos";
+    el("pActual").textContent = money(n.actual);
+    el("pTarget").textContent = money(n.target);
+    el("pGap").textContent = money(n.gap);
+    el("pGap").className = n.gap > 0 ? "neg" : "pos";
+    var growth = n.growth;
+    if(growth === null || growth === undefined){
+      var tr = S.trend || [];
+      growth = tr.length > 1 ? (tr[tr.length-1].spend_pct - tr[tr.length-2].spend_pct) : null;
+    }
+    el("pGrowth").textContent = (growth === null || growth === undefined) ? "—" :
+      ((growth >= 0 ? "+" : "") + (Math.round(growth*10)/10) + "pp");
+    el("pGrowth").className = (growth === null || growth === undefined) ? "" : (growth >= 0 ? "pos" : "neg");
 
     var trend = S.trend || [];
-    var prev = trend.length > 1 ? trend[trend.length-2] : null;
-    var last = trend.length ? trend[trend.length-1] : null;
-    var growth = (prev && last) ? (last.spend_pct - prev.spend_pct) : null;
-    el("pGrowth").textContent = growth===null ? "—" : (growth>=0?"+":"") + growth.toFixed(1) + "pp";
-    el("pGrowth").className = growth===null ? "" : (growth>=0 ? "pos" : "neg");
-
-    // the sparkline: one tick per report, filled up to the current one
-    var maxPct = Math.max.apply(null, trend.map(function(r){return r.spend_pct;}).concat([1]));
-    el("pSpark").innerHTML = trend.map(function(r,i){
+    var maxPct = Math.max.apply(null, trend.map(function(r){ return r.spend_pct; }).concat([1]));
+    el("pSpark").innerHTML = trend.map(function(r, i){
       var h = Math.max(3, Math.round(26 * (r.spend_pct / maxPct)));
       var on = i === trend.length-1 ? " on" : "";
-      return '<i class="'+on.trim()+'" style="height:'+h+'px"></i>';
+      return '<i class="'+on+'" style="height:'+h+'px"></i>';
     }).join("");
 
     drawChart(trend);
-    var top = (S.rows || []).slice(0, 4);
-    el("pTop").innerHTML = '<h3>' + (LANG==="ar" ? "أكبر البنود" : "Largest lines") + '</h3>' +
+    var top = (n.children || []).slice(0, 4);
+    el("pTop").innerHTML = '<h3>' + esc(t("largest")) + '</h3>' +
       top.map(function(r){
-        var n = LANG==="ar" ? r.label_ar : r.label_en;
-        return '<div><span>' + esc(n) + '</span><b>' + money(r.budget) + ' · ' + pct(r.spend_pct) + '</b></div>';
+        return '<div><span>' + esc(r.label) + '</span><b>' + money(r.actual) + ' · ' + pct(r.pct) + '</b></div>';
       }).join("");
-    var best = trend.slice().sort(function(a,b){ return b.spend_pct - a.spend_pct; })[0];
-    el("pNote").textContent = t("note").replace("{name}", name).replace("{pct}", pct(cur.spend_pct).replace("%",""))
-      .replace("{best}", best ? best.period : "—").replace("{bestpct}", best ? pct(best.spend_pct).replace("%","") : "—");
+    el("pNote").textContent = sentence(n);
+  }
+
+  function sentence(n){
+    var left = n.target - n.actual;
+    var head = n.label + ": " + pct(n.pct) + " " + t("ofTarget") + ", " +
+      (left > 0 ? t("behind") + " " + money(left) : t("ahead") + " " + money(Math.abs(left)));
+    var bw = "";
+    if(n.best && n.worst && n.best.id !== n.worst.id){
+      bw = ". " + t("bestIs") + " " + n.best.label + " (" + pct(n.best.pct) + "), " +
+        t("worstIs") + " " + n.worst.label + " (" + pct(n.worst.pct) + ")";
+    }
+    var g = n.growth;
+    if(g === null || g === undefined){
+      var tr = S.trend || [];
+      g = tr.length > 1 ? (tr[tr.length-1].spend_pct - tr[tr.length-2].spend_pct) : null;
+    }
+    var gt = (g === null || g === undefined) ? "" : ". " + t("changeOn") + " " +
+      ((g >= 0 ? "+" : "") + (Math.round(g*10)/10) + "pp");
+    return head + bw + gt + ".";
   }
 
   function drawChart(trend){
@@ -461,7 +667,6 @@ PAGE = r"""<!doctype html>
     var bw = Math.min(20, (W - pad*2) / n * 0.66);
     var step = (W - pad*2) / n;
     var parts = [];
-    // the target line: 100% of the budget for each report
     var yTarget = top + (base-top) * (1 - 100/100);
     parts.push('<line x1="'+pad+'" y1="'+yTarget.toFixed(1)+'" x2="'+(W-pad)+'" y2="'+yTarget.toFixed(1)+'" stroke="rgba(232,185,120,.55)" stroke-width="1" stroke-dasharray="4 4"/>');
     var bars = [];
@@ -474,7 +679,6 @@ PAGE = r"""<!doctype html>
       parts.push('<text x="'+(x+bw/2).toFixed(1)+'" y="'+(H-3)+'" text-anchor="middle" font-size="7" fill="#5f6f66">'+lab+'</text>');
     });
     el("pChart").innerHTML = parts.join("") + '<g id="pBars"></g>';
-    // the columns grow from the baseline, as in the clip
     var g = el("pBars"), t0 = performance.now();
     function grow(now){
       var p = Math.min((now - t0) / 800, 1), e = 1 - Math.pow(1 - p, 3);
@@ -488,47 +692,62 @@ PAGE = r"""<!doctype html>
   }
 
   function renderStatus(){
-    var k = S.summary ? S.summary.kpis : null;
-    if(!k) return;
-    var gap = k.budget - k.spend;
+    var n = S.sel || (S.tree ? S.tree.root : null);
+    if(!n) return;
+    var gap = n.target - n.actual;
     var line;
     if(Math.abs(gap) < 1) line = t("onTarget");
     else line = (gap > 0 ? t("behind") : t("ahead")) + ' <b>' + money(Math.abs(gap)) + '</b>';
     el("statusLine").innerHTML = line;
-    var row = S.key ? S.rows.filter(function(r){ return r.key === S.key; })[0] : null;
-    var name = row ? (LANG==="ar" ? row.label_ar : row.label_en) : t("whole");
-    el("crumb").textContent = t("crumb") + " · " + name + " · " + (S.summary ? S.summary.period_label : "");
-    el("gAmount").textContent = money(k.spend);
+    el("crumb").textContent = t("crumb") + " · " + pathLabel(n) + " · " + (S.summary ? S.summary.period_label : "");
+    el("gAmount").textContent = money(n.actual);
     el("gCap").textContent = t("spent") + " · " + (S.summary ? S.summary.period_label : "");
   }
 
-  function query(){
-    var p = [];
-    if(S.fy) p.push("fy="+S.fy);
-    if(S.q) p.push("q="+S.q);
-    if(S.key) p.push(S.tab+"="+encodeURIComponent(S.key));
-    return p.length ? "?"+p.join("&") : "";
+  function loadTrend(){
+    var n = S.sel || S.tree.root;
+    return get("/api/dash/trend"+baseQuery()+filterQs(n)).then(function(res){ S.trend = res.rows; });
   }
 
   function refresh(animate){
-    var qs = query();
-    if(animate) el("tree").classList.add("skel");
+    var qs = baseQuery();
+    el("treeSvg").classList.add("skel");
     Promise.all([
       get("/api/dash/summary"+qs),
-      get("/api/dash/breakdown"+qs+(qs?"&":"?")+"by="+S.tab+"&limit=9"),
+      get("/api/dash/children"+qs+(qs?"&":"?")+"by="+S.tab+"&limit=8"),
       get("/api/dash/trend"+qs)
     ]).then(function(res){
-      S.summary = res[0]; S.rows = res[1].rows; S.trend = res[2].rows;
+      S.summary = res[0];
+      S.trend = res[2].rows;
+      S.tree = {root: makeRoot(), index:{}};
+      var kids = res[1].rows.map(function(r){ return nodeFromRow(r, 1, S.tab, {}); });
+      kids.forEach(function(k){ k.parent = S.tree.root; S.tree.index[k.id] = k; });
+      S.tree.root.children = kids;
+      computeBestWorst(S.tree.root);
+      S.tree.index["root"] = S.tree.root;
+      if(S.trend.length > 1){
+        S.tree.root.growth = Math.round((S.trend[S.trend.length-1].spend_pct - S.trend[S.trend.length-2].spend_pct)*10)/10;
+      }
+      S.sel = S.tree.root;
       renderStatus();
       drawGauge(S.summary.kpis.spend_pct);
-      renderTree(S.rows);
-      el("tree").classList.remove("fade"); void el("tree").offsetWidth; el("tree").classList.add("fade");
+      renderTreeSvg(animate !== false);
       renderProfile();
-      el("tree").classList.remove("skel");
+      el("treeSvg").classList.remove("skel");
     }).catch(function(err){
-      el("tree").classList.remove("skel");
+      el("treeSvg").classList.remove("skel");
       el("statusLine").textContent = err.message;
     });
+  }
+
+  function replay(){
+    if(el("gv")){ el("gv").dataset.v = "0"; }
+    el("pPct").dataset.v = "0";
+    el("gv").textContent = "0";
+    el("pPct").textContent = "0%";
+    drawGauge(S.summary ? S.summary.kpis.spend_pct : 0);
+    renderTreeSvg(true);
+    renderProfile();
   }
 
   function buildPills(meta){
@@ -538,7 +757,7 @@ PAGE = r"""<!doctype html>
     }).join("");
     Array.prototype.forEach.call(el("fyPills").querySelectorAll("button"), function(b){
       b.addEventListener("click", function(){
-        S.fy = parseInt(b.getAttribute("data-fy"),10); S.key = null;
+        S.fy = parseInt(b.getAttribute("data-fy"),10); S.sel = null;
         buildPills(S.meta); refresh(true);
       });
     });
@@ -551,7 +770,7 @@ PAGE = r"""<!doctype html>
     Array.prototype.forEach.call(el("qPills").querySelectorAll("button"), function(b){
       b.addEventListener("click", function(){
         var v = b.getAttribute("data-q");
-        S.q = v === "" ? null : parseInt(v,10); S.key = null;
+        S.q = v === "" ? null : parseInt(v,10); S.sel = null;
         buildPills(S.meta); refresh(true);
       });
     });
@@ -577,6 +796,7 @@ PAGE = r"""<!doctype html>
     el("lHome").textContent = t("home");
     el("q").placeholder = t("search");
     el("reset").textContent = t("reset");
+    el("replay").textContent = t("replay");
     el("export").textContent = t("export");
     var labels = {agency:"tabAgency", borough:"tabBorough", category:"tabCategory", phase:"tabPhase"};
     Array.prototype.forEach.call(document.querySelectorAll("#tabs button"), function(b){
@@ -585,21 +805,39 @@ PAGE = r"""<!doctype html>
     el("lang-ar").classList.toggle("on", LANG==="ar");
     el("lang-en").classList.toggle("on", LANG==="en");
     if(S.meta) buildPills(S.meta);
-    if(S.summary){ renderStatus(); renderTree(S.rows); renderProfile(); }
+    if(S.tree){ renderStatus(); renderTreeSvg(false); renderProfile(); }
   }
 
   el("lang-ar").addEventListener("click", function(){ if(LANG!=="ar"){ LANG="ar"; applyLang(); } });
   el("lang-en").addEventListener("click", function(){ if(LANG!=="en"){ LANG="en"; applyLang(); } });
+  el("replay").addEventListener("click", replay);
   Array.prototype.forEach.call(document.querySelectorAll("#tabs button"), function(b){
     b.addEventListener("click", function(){
-      S.tab = b.getAttribute("data-tab"); S.key = null;
+      S.tab = b.getAttribute("data-tab"); S.sel = null;
       Array.prototype.forEach.call(document.querySelectorAll("#tabs button"), function(x){ x.classList.toggle("on", x===b); });
       refresh(true);
     });
   });
-  el("q").addEventListener("input", function(){ S.filter = this.value.trim(); renderTree(S.rows); });
+  el("q").addEventListener("input", function(){
+    S.filter = this.value.trim();
+    if(!S.tree) return;
+    if(S.filter && S.tree.root.children && S.tree.root.children.length < 20){
+      var old = {};
+      S.tree.root.children.forEach(function(k){ old[k.id] = k; });
+      loadChildren(S.tree.root, 60).then(function(kids){
+        kids.forEach(function(k){
+          var before = old[k.id];
+          if(before){ k.children = before.children; k.expanded = before.expanded; }
+          S.tree.index[k.id] = k;
+        });
+        renderTreeSvg(false);
+      });
+      return;
+    }
+    renderTreeSvg(false);
+  });
   el("reset").addEventListener("click", function(){
-    S.key = null; S.filter = ""; el("q").value = "";
+    S.sel = null; S.filter = ""; el("q").value = "";
     var latest = S.meta.periods[S.meta.periods.length-1];
     S.fy = latest.fiscal_year; S.q = latest.fiscal_quarter;
     buildPills(S.meta); refresh(true);
@@ -611,7 +849,7 @@ PAGE = r"""<!doctype html>
     S.fy = latest.fiscal_year; S.q = latest.fiscal_quarter;
     applyLang();
     buildPills(meta);
-    refresh(false);
+    refresh(true);
   }).catch(function(err){
     el("statusLine").textContent = err.message;
   });

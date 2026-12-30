@@ -10,7 +10,7 @@ import os
 import pytest
 
 BASE = os.environ.get("BASE_URL", "http://127.0.0.1:3000").rstrip("/")
-HEADING = "الانحراف"
+HEADING = "Variance analysis"
 
 pytestmark = pytest.mark.browser
 
@@ -64,6 +64,32 @@ def test_the_download_button_produces_a_file(page):
 def test_health_answers_for_the_browser(page):
     response = page.request.get("/api/health")
     assert response.status == 200
+
+
+def test_the_dashboard_tree_expands_and_replays(page):
+    page.goto("/dashboard", wait_until="domcontentloaded")
+    page.wait_for_selector(".trow", timeout=20000)
+    page.wait_for_timeout(1200)
+    before = page.locator(".trow").count()
+    assert before >= 2, "the tree needs a total and at least one line under it"
+    page.locator(".trow").nth(1).click()
+    page.wait_for_timeout(1200)
+    assert page.locator(".trow").count() > before, "clicking a row opens the level under it"
+    page.locator("#replay").click()
+    page.wait_for_timeout(600)
+    assert page.locator(".trow").count() >= before
+    assert page.failures == [], "\n".join(page.failures)
+
+
+def test_the_dashboard_switches_to_arabic_and_back(page):
+    page.goto("/dashboard", wait_until="domcontentloaded")
+    page.wait_for_selector(".trow", timeout=20000)
+    page.locator("#lang-ar").click()
+    page.wait_for_timeout(500)
+    assert page.evaluate("document.documentElement.dir") == "rtl"
+    page.locator("#lang-en").click()
+    page.wait_for_timeout(500)
+    assert page.evaluate("document.documentElement.dir") == "ltr"
 
 
 def test_the_page_leaves_no_script_errors(page):

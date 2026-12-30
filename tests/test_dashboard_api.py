@@ -31,9 +31,10 @@ def test_dashboard_page_has_the_pieces_the_brief_asks_for():
     r = client.get("/dashboard")
     assert r.status_code == 200
     body = r.text
-    for marker in ('id="segments"', 'id="statusLine"', 'id="tree"', 'id="pChart"',
+    for marker in ('id="segments"', 'id="statusLine"', 'id="treeSvg"', 'id="pChart"',
                    'id="lang-en"', 'id="lang-ar"', 'data-tab="borough"', 'data-tab="category"',
-                   'id="fyPills"', 'id="qPills"', "/api/dash/summary", "/api/dash/breakdown"):
+                   'id="fyPills"', 'id="qPills"', 'id="replay"', "/api/dash/summary",
+                   "/api/dash/children", "/api/dash/trend"):
         assert marker in body, marker
     assert "cdn" not in body.lower(), "the page must not depend on a CDN"
 
@@ -120,6 +121,30 @@ def test_star_schema_csv_downloads_with_a_bom():
 
 def test_star_schema_unknown_table_is_a_404():
     assert client.get("/api/dash/powerbi/dim_nope.csv").status_code == 404
+
+
+def test_children_carry_the_growth_and_the_hierarchy():
+    r = client.get("/api/dash/children", params={"by": "agency", "limit": 5})
+    assert r.status_code == 200
+    rows = r.json()["rows"]
+    assert rows, "the tree needs a first level"
+    first = rows[0]
+    for key in ("key", "label_en", "label_ar", "budget", "spend", "spend_pct", "share_pct", "growth_pp"):
+        assert key in first, key
+    assert "growth_pp" in first and (first["growth_pp"] is None or isinstance(first["growth_pp"], float))
+
+
+def test_children_of_one_agency_are_smaller_than_the_whole():
+    whole = client.get("/api/dash/children", params={"by": "borough"}).json()["rows"]
+    agency = client.get("/api/dash/children", params={"by": "agency"}).json()["rows"][0]["key"]
+    inside = client.get("/api/dash/children", params={"by": "borough", "agency": agency}).json()["rows"]
+    assert inside, "a real agency has boroughs under it"
+    assert sum(r["budget"] for r in inside) < sum(r["budget"] for r in whole)
+
+
+def test_children_reject_an_unknown_dimension():
+    r = client.get("/api/dash/children", params={"by": "nope"})
+    assert r.status_code == 400
 
 
 def test_dashboard_endpoints_carry_the_security_headers():

@@ -310,15 +310,13 @@ def _quarter_end(fy, q):
 # ---------------------------------------------------------------- queries
 
 
-def _where(period, borough=None, category=None):
+def _where(period, borough=None, category=None, agency=None, phase=None):
     sql = " WHERE period = ?"
     params = [period]
-    if borough:
-        sql += " AND borough = ?"
-        params.append(borough)
-    if category:
-        sql += " AND category = ?"
-        params.append(category)
+    for column, value in (("borough", borough), ("category", category), ("agency", agency), ("phase", phase)):
+        if value:
+            sql += " AND " + column + " = ?"
+            params.append(value)
     return sql, params
 
 
@@ -326,8 +324,8 @@ def _num(value):
     return float(value or 0)
 
 
-def summary(db, period, borough=None, category=None):
-    where, params = _where(period, borough, category)
+def summary(db, period, borough=None, category=None, agency=None, phase=None):
+    where, params = _where(period, borough, category, agency, phase)
     row = db.query(
         "SELECT COUNT(*) AS projects, SUM(budget_usd) AS budget, SUM(spend_usd) AS spend,"
         " SUM(CASE WHEN spend_usd > budget_usd AND budget_usd > 0 THEN 1 ELSE 0 END) AS over_budget,"
@@ -350,11 +348,11 @@ def previous_period(db, period):
     return row[0]["period"] if row else None
 
 
-def breakdown(db, period, by="borough", borough=None, category=None, limit=12):
+def breakdown(db, period, by="borough", borough=None, category=None, agency=None, phase=None, limit=12):
     """Budget, spend and variance for one dimension, largest budget first, the tail as Other."""
     if by not in ("borough", "category", "phase", "agency"):
         raise ValueError("by must be borough, category, phase or agency")
-    where, params = _where(period, borough, category)
+    where, params = _where(period, borough, category, agency, phase)
     rows = db.query(
         "SELECT %s AS key, SUM(budget_usd) AS budget, SUM(spend_usd) AS spend, COUNT(*) AS projects"
         " FROM cap_fact%s GROUP BY %s ORDER BY SUM(budget_usd) DESC" % (by, where, by), tuple(params))
@@ -387,6 +385,21 @@ def breakdown(db, period, by="borough", borough=None, category=None, limit=12):
         })
         out = head
     return out
+
+
+def children(db, period, by, borough=None, category=None, agency=None, phase=None, limit=24):
+    """One level of the tree: the grouping plus each row's change on the previous period."""
+    rows = breakdown(db, period, by, borough, category, agency, phase, limit=limit)
+    prev = previous_period(db, period)
+    before = {}
+    if prev:
+        before = {r["key"]: r["spend_pct"] for r in
+                  breakdown(db, prev, by, borough, category, agency, phase, limit=10000)}
+    for r in rows:
+        p = before.get(r["key"])
+        r["prev_spend_pct"] = p
+        r["growth_pp"] = round(r["spend_pct"] - p, 2) if p is not None else None
+    return rows
 
 
 def projects(db, period, borough=None, category=None, sort="variance", limit=25):
@@ -443,7 +456,7 @@ def trend(db, borough=None, category=None, agency=None, phase=None):
 
 def margin_table(db, period, borough=None, category=None, limit=10):
     """The table under the drill panel: each category's budget, spend and unspent margin."""
-    return breakdown(db, period, "category", borough, category, limit)
+    return breakdown(db, period, "category", borough=borough, category=category, limit=limit)
 
 
 def meta(db):

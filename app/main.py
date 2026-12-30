@@ -250,15 +250,15 @@ def dash_meta():
 
 
 @app.get("/api/dash/summary")
-def dash_summary(fy: int = 0, q: int = 0, borough: str = "", category: str = ""):
+def dash_summary(fy: int = 0, q: int = 0, borough: str = "", category: str = "", agency: str = "", phase: str = ""):
     handle = _capital()
     row, exact, label = _period(fy or None, q or None)
     period = row["period"]
 
     def build():
-        kpis = capital.summary(handle, period, borough or None, category or None)
+        kpis = capital.summary(handle, period, borough or None, category or None, agency or None, phase or None)
         prev = capital.previous_period(handle, period)
-        prev_kpis = capital.summary(handle, prev, borough or None, category or None) if prev else None
+        prev_kpis = capital.summary(handle, prev, borough or None, category or None, agency or None, phase or None) if prev else None
         return {
             "period": period, "period_label": label, "period_end": row["period_end"], "exact": exact,
             "filters": {"fy": fy or None, "q": q or None, "borough": borough or None, "category": category or None},
@@ -268,17 +268,33 @@ def dash_summary(fy: int = 0, q: int = 0, borough: str = "", category: str = "")
                          "spend_pct": prev_kpis["spend_pct"] if prev_kpis else None},
         }
 
-    return capital.cached(("summary", period, fy, q, borough, category), build)
+    return capital.cached(("summary", period, fy, q, borough, category, agency, phase), build)
 
 
 @app.get("/api/dash/breakdown")
-def dash_breakdown(fy: int = 0, q: int = 0, by: str = "borough", borough: str = "", category: str = "", limit: int = 12):
+def dash_breakdown(fy: int = 0, q: int = 0, by: str = "borough", borough: str = "", category: str = "", agency: str = "", phase: str = "", limit: int = 12):
     handle = _capital()
     row, exact, label = _period(fy or None, q or None)
     period = row["period"]
     try:
-        rows = capital.cached(("breakdown", period, fy, q, by, borough, category, limit),
-                              lambda: capital.breakdown(handle, period, by, borough or None, category or None, limit))
+        rows = capital.cached(("breakdown", period, fy, q, by, borough, category, agency, phase, limit),
+                              lambda: capital.breakdown(handle, period, by, borough or None, category or None, agency or None, phase or None, limit))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return {"by": by, "period": period, "period_label": label, "exact": exact, "rows": rows}
+
+
+@app.get("/api/dash/children")
+def dash_children(fy: int = 0, q: int = 0, by: str = "agency", borough: str = "", category: str = "",
+                  agency: str = "", phase: str = "", limit: int = 24):
+    handle = _capital()
+    row, exact, label = _period(fy or None, q or None)
+    period = row["period"]
+    limit = max(1, min(int(limit), 60))
+    try:
+        rows = capital.cached(("children", period, fy, q, by, borough, category, agency, phase, limit),
+                              lambda: capital.children(handle, period, by, borough or None, category or None,
+                                                       agency or None, phase or None, limit))
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     return {"by": by, "period": period, "period_label": label, "exact": exact, "rows": rows}
