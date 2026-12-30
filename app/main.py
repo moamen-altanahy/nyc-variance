@@ -31,6 +31,24 @@ demo.install(app, query=lambda sql, params=(): db().query(sql, params), audit=la
 app.add_middleware(GZipMiddleware, minimum_size=600)
 # times every /api request in this process, so /api/status can publish a p95 the app measured
 app.add_middleware(perf.TimingMiddleware)
+
+# The budget and actual figures are a published dataset: the same rows come back for the same query
+# until a deployment ships new data. A short public cache on the aggregate reads keeps repeat visits
+# off the database and off the wire, which is the transfer this app was spending most of. The routes
+# that carry live state (health, status, errors, audit, notes) are deliberately not in the list.
+READ_CACHE = "public, max-age=60, stale-while-revalidate=300"
+_CACHEABLE = ("/api/years", "/api/variance", "/api/variance.csv", "/api/agency/",
+              "/api/dash/meta", "/api/dash/summary", "/api/dash/breakdown", "/api/dash/children")
+
+
+@app.middleware("http")
+async def cache_aggregate_reads(request, call_next):
+    response = await call_next(request)
+    path = request.url.path
+    if (request.method == "GET" and response.status_code == 200
+            and any(path == p or path.startswith(p) for p in _CACHEABLE)):
+        response.headers.setdefault("Cache-Control", READ_CACHE)
+    return response
 _db = None
 
 
