@@ -114,7 +114,7 @@ PAGE = r"""<!doctype html>
 
   /* ---------- profile ---------- */
   .profile{display:flex;flex-direction:column;gap:10px}
-  @media(min-width:1080px){.profile{align-self:stretch;justify-content:flex-start}.profile .pnote{margin-top:6px}}
+  @media(min-width:1080px){.profile{align-self:stretch;justify-content:flex-start}}
   .pcrumb{font-size:11px;color:var(--dim)}
   .ptitle{font-size:15px;font-weight:700;margin:0}
   .pbig{display:flex;align-items:baseline;gap:10px}
@@ -131,8 +131,12 @@ PAGE = r"""<!doctype html>
   .pnums b.pos{color:var(--teal2)}
   .pcharthead{display:flex;justify-content:space-between;font-size:10.5px;color:var(--dim);margin-top:2px}
   .pcharthead i{font-style:normal;color:var(--gold)}
-  svg.pchart{width:100%;flex:1;min-height:132px;display:block}
+  svg.pchart{width:100%;height:150px;display:block}
   .pnote{font-size:11.5px;color:var(--muted);line-height:1.65;margin:0}
+  .ptop{margin-top:auto;border-top:1px solid rgba(26,58,46,.9);padding-top:10px;display:flex;flex-direction:column;gap:6px}
+  .ptop h3{margin:0 0 2px;font-size:10.5px;letter-spacing:.5px;color:var(--dim);font-weight:600;text-transform:uppercase}
+  .ptop div{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--muted)}
+  .ptop div b{color:var(--ink);font-weight:600;unicode-bidi:isolate}
 
   footer.foot{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:22px;font-size:11px;color:var(--dim)}
   footer.foot .who b{display:block;color:var(--ink);font-size:12.5px;font-weight:700}
@@ -227,6 +231,7 @@ PAGE = r"""<!doctype html>
       </div>
       <div class="pcharthead"><span id="lPeriods">Period by period</span><span><i id="lGold">gold line is the target</i></span></div>
       <svg class="pchart" id="pChart" viewBox="0 0 300 132" preserveAspectRatio="none" role="img" aria-label="Spend share per reporting period"></svg>
+      <div class="ptop" id="pTop"></div>
       <p class="pnote" id="pNote">—</p>
     </aside>
   </main>
@@ -415,6 +420,12 @@ PAGE = r"""<!doctype html>
     }).join("");
 
     drawChart(trend);
+    var top = (S.rows || []).slice(0, 4);
+    el("pTop").innerHTML = '<h3>' + (LANG==="ar" ? "أكبر البنود" : "Largest lines") + '</h3>' +
+      top.map(function(r){
+        var n = LANG==="ar" ? r.label_ar : r.label_en;
+        return '<div><span>' + esc(n) + '</span><b>' + money(r.budget) + ' · ' + pct(r.spend_pct) + '</b></div>';
+      }).join("");
     var best = trend.slice().sort(function(a,b){ return b.spend_pct - a.spend_pct; })[0];
     el("pNote").textContent = t("note").replace("{name}", name).replace("{pct}", pct(cur.spend_pct).replace("%",""))
       .replace("{best}", best ? best.period : "—").replace("{bestpct}", best ? pct(best.spend_pct).replace("%","") : "—");
