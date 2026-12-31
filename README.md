@@ -102,3 +102,9 @@ Every figure is a SQL aggregate over `cap_fact` served by `/api/dash/*`; the pag
 Power BI Desktop, which does not run on the Linux host that builds this, and the page says so.
 
 Source of the fact table: `data/SOURCE.md`; the extract is `scripts/extract_capital.py`.
+
+## The star schema, as CSV
+
+`data/star/` holds the model a BI tool loads: `fact_capital`, `fact_budget`, `dim_project`,
+`dim_agency` and `dim_date`. They are written by `python -m scripts.export_star`, which reads the
+same database the app reads, and `data/star/README.md` states the grain and the keys.
