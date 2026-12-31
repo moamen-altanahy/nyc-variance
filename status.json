@@ -1,36 +1,45 @@
 {
   "generated": true,
-  "generatedAt": "2026-12-18T20:44:37.007639+00:00",
-  "commit": "406d8146a578ecf6ce30de884bbc5c6d6bb7d493",
+  "generatedAt": "2026-12-30T11:43:23.181581+00:00",
+  "commit": "ec3670d88c9d0beeda82cbb3316f2d352bc34b22",
   "branch": "main",
-  "runId": "50384584521",
-  "runUrl": "https://github.com/moamen-altanahy/nyc-variance/actions/runs/50384584521",
+  "runId": "52742667748",
+  "runUrl": "https://github.com/moamen-altanahy/nyc-variance/actions/runs/52742667748",
   "tests": {
-    "unit": 19,
-    "integration": 0,
+    "unit": 91,
+    "integration": 4,
     "e2e": 17,
-    "total": 36,
-    "passed": 36,
-    "failed": 0
+    "browser": 7,
+    "total": 119,
+    "passed": 119,
+    "failed": 0,
+    "failedNames": [],
+    "failedNamesTotal": 0
   },
   "drill": {
     "ok": true,
-    "dumpBytes": 23901,
-    "tablesCompared": 4,
-    "tablesMatched": 4
+    "dumpBytes": 27726,
+    "tablesCompared": 7,
+    "tablesMatched": 7
   },
   "coverage": {
-    "statements": 73.4,
-    "branches": 73.4,
-    "functions": 73.4,
-    "lines": 73.4
+    "statements": 84.8,
+    "branches": 84.8,
+    "functions": 84.8,
+    "lines": 84.8
   },
   "load": {
-    "p95Ms": 89.7,
+    "p95Ms": 142.6,
+    "p50Ms": 94.4,
     "requests": 300,
+    "concurrency": 15,
     "errors": 0
   },
   "whatsNew": [
+    "لوحة بيانات جديدة على /dashboard: مقياس دائري للمصروف مقابل الموازنة، وبطاقات مؤشرات، وتفصيل حسب الحي والفئة والمرحلة، ومخطط زمني عبر تقارير المدينة المنشورة.",
+    "تبديل عربي/إنجليزي مع اتجاه صحيح من اليمين لليسار، وانتقالات متحركة بين العروض، وكل رقم يقرأ من PostgreSQL عبر /api/dash.",
+    "تصدير مخطط نجمي للـPower BI (Fact وأربعة أبعاد) كملفات CSV مع دليل إعادة بناء بالعربية والإنجليزية على /powerbi.",
+    "مصدر بيانات ثانٍ حقيقي موثّق: لوحة المشروعات الرأسمالية لمدينة نيويورك (62,354 صفًا)، مع استخراج يعيد بناء الجدول من المصدر.",
     "صفحة حالة داخل التطبيق: عدد الاختبارات والتغطية وآخر تشغيل للبناء وزمن الاستجابة المقاس، كلها من تشغيل حقيقي.",
     "فحص صحة عام /api/health يقيس قاعدة البيانات ويرجع 503 لو القاعدة وقعت.",
     "سجلات منظمة بصيغة JSON لكل طلب: معرّف الطلب والمسار والحالة والزمن بالمللي ثانية.",
@@ -38,5 +47,16 @@
     "سجل تدقيق في قاعدة البيانات لكل تعليق على انحراف: من كتبه وأي معرّف طلب.",
     "تتبّع أخطاء داخلي: المتصفح يرسل الخطأ ويُحفظ في قاعدة البيانات ويظهر عدده في صفحة الحالة.",
     "نسخ احتياطي مع اختبار استعادة حقيقي يقارن عدد الصفوف جدولًا بجدول."
-  ]
+  ],
+  "indexBenchmark": {
+    "label": "the variance list for one fiscal year, in agency order",
+    "query": "SELECT * FROM budget_lines WHERE fiscal_year = %s ORDER BY agency_name",
+    "rows": 328704,
+    "withIndexMs": 41.25,
+    "withoutIndexMs": 57.9,
+    "speedup": 1.4,
+    "planWithIndex": "Bitmap Heap Scan",
+    "planWithoutIndex": "Seq Scan",
+    "measuredAt": "2026-12-30T11:43:18Z"
+  }
 }
