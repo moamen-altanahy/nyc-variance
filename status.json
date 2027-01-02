@@ -1,0 +1,62 @@
+{
+  "generated": true,
+  "generatedAt": "2027-01-02T17:51:09.594927+00:00",
+  "commit": "cd17d50fdc9eb60efb1d2fe447e824e2269b14c7",
+  "branch": "main",
+  "runId": "53334585523",
+  "runUrl": "https://github.com/moamen-altanahy/nyc-variance/actions/runs/53334585523",
+  "tests": {
+    "unit": 94,
+    "integration": 4,
+    "e2e": 17,
+    "browser": 8,
+    "total": 123,
+    "passed": 123,
+    "failed": 0,
+    "failedNames": [],
+    "failedNamesTotal": 0
+  },
+  "drill": {
+    "ok": true,
+    "dumpBytes": 8394586,
+    "tablesCompared": 7,
+    "tablesMatched": 7
+  },
+  "coverage": {
+    "statements": 84.8,
+    "branches": 84.8,
+    "functions": 84.8,
+    "lines": 84.8
+  },
+  "load": {
+    "p95Ms": 155.6,
+    "p50Ms": 106.7,
+    "requests": 300,
+    "concurrency": 15,
+    "errors": 0
+  },
+  "indexBenchmark": {
+    "label": "the variance list for one fiscal year, in agency order",
+    "query": "SELECT * FROM budget_lines WHERE fiscal_year = %s ORDER BY agency_name",
+    "rows": 328704,
+    "withIndexMs": 45.14,
+    "withoutIndexMs": 60.19,
+    "speedup": 1.3,
+    "planWithIndex": "Bitmap Heap Scan",
+    "planWithoutIndex": "Seq Scan",
+    "measuredAt": "2027-01-02T17:51:03Z"
+  },
+  "whatsNew": [
+    "لوحة بيانات جديدة على /dashboard: مقياس دائري للمصروف مقابل الموازنة، وبطاقات مؤشرات، وتفصيل حسب الحي والفئة والمرحلة، ومخطط زمني عبر تقارير المدينة المنشورة.",
+    "تبديل عربي/إنجليزي مع اتجاه صحيح من اليمين لليسار، وانتقالات متحركة بين العروض، وكل رقم يقرأ من PostgreSQL عبر /api/dash.",
+    "تصدير مخطط نجمي للـPower BI (Fact وأربعة أبعاد) كملفات CSV مع دليل إعادة بناء بالعربية والإنجليزية على /powerbi.",
+    "مصدر بيانات ثانٍ حقيقي موثّق: لوحة المشروعات الرأسمالية لمدينة نيويورك (62,354 صفًا)، مع استخراج يعيد بناء الجدول من المصدر.",
+    "صفحة حالة داخل التطبيق: عدد الاختبارات والتغطية وآخر تشغيل للبناء وزمن الاستجابة المقاس، كلها من تشغيل حقيقي.",
+    "فحص صحة عام /api/health يقيس قاعدة البيانات ويرجع 503 لو القاعدة وقعت.",
+    "سجلات منظمة بصيغة JSON لكل طلب: معرّف الطلب والمسار والحالة والزمن بالمللي ثانية.",
+    "حد أقصى للكتابة لكل عنوان من متغيرات البيئة مع 429 وRetry-After.",
+    "سجل تدقيق في قاعدة البيانات لكل تعليق على انحراف: من كتبه وأي معرّف طلب.",
+    "تتبّع أخطاء داخلي: المتصفح يرسل الخطأ ويُحفظ في قاعدة البيانات ويظهر عدده في صفحة الحالة.",
+    "نسخ احتياطي مع اختبار استعادة حقيقي يقارن عدد الصفوف جدولًا بجدول."
+  ]
+}
